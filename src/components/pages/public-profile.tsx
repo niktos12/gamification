@@ -14,8 +14,8 @@ import {
   Timer,
   UserRound,
   Users,
-  type LucideIcon,
-} from 'lucide-react';
+  type DotIcon,
+} from '@/components/shared/dot-icons';
 import { api } from '@/lib/api';
 import { formatDate, formatDateTime, fullName } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -34,7 +34,7 @@ import { PageContainer, PageDecor } from '@/components/shared/decor';
 /* Badge icon map                                                      */
 /* ------------------------------------------------------------------ */
 
-const BADGE_ICONS: Record<string, LucideIcon> = {
+const BADGE_ICONS: Record<string, DotIcon> = {
   rocket: Rocket,
   'clipboard-check': ClipboardCheck,
   users: Users,
@@ -138,10 +138,9 @@ export default function PublicProfilePage(props: { params?: Record<string, strin
         <PageHeader
           title="Профиль сотрудника"
           backHref="/employees"
-          description="Публичная страница достижений коллеги."
         />
 
-        <div className="grid gap-6 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 [overflow-wrap:anywhere] lg:grid-cols-3">
           {/* ------------------------- LEFT: profile ------------------------ */}
           <div className="lg:col-span-1">
             <div className="panel h-full p-6">
@@ -172,7 +171,7 @@ export default function PublicProfilePage(props: { params?: Record<string, strin
 
               <div className="mt-6 grid grid-cols-2 gap-3 border-t border-white/5 pt-5">
                 <div className="text-center">
-                  <p className="font-display text-xl font-bold tabular-nums-tight">{stats.tasksCompleted}</p>
+                  <p className="matrix-number text-xl">{stats.tasksCompleted}</p>
                   <p className="mt-0.5 text-xs text-muted-foreground">задач выполнено</p>
                 </div>
                 <div className="text-center">

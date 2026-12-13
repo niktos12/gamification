@@ -11,7 +11,7 @@ import {
   Timer,
   Trophy,
   Wallet,
-} from 'lucide-react';
+} from '@/components/shared/dot-icons';
 import { api } from '@/lib/api';
 import { navigate } from '@/lib/router';
 import { cn } from '@/lib/utils';
@@ -90,13 +90,13 @@ function PodiumCard({
   return (
     <div
       className={cn(
-        'panel p-4 text-center sm:p-5',
-        rank === 1 && '-translate-y-2 border-amber-400/40 shadow-[0_0_36px_-12px_rgba(245,181,46,0.35)]'
+        'panel flex min-w-0 flex-col items-center p-4 text-center sm:p-5',
+        rank === 1 && 'border-amber-400/40 shadow-[0_0_36px_-12px_rgba(245,181,46,0.35)]'
       )}
     >
       <div
         className={cn(
-          'mx-auto flex h-9 w-9 items-center justify-center rounded-full border font-display text-sm font-bold',
+          'mx-auto flex h-9 w-9 items-center justify-center rounded-full border matrix-number text-sm font-bold',
           medalCls
         )}
       >
@@ -104,15 +104,15 @@ function PodiumCard({
       </div>
       <div className="mt-3 flex justify-center">
         <Avatar
-          user={{ firstName: entry.firstName, lastName: entry.lastName, avatarUrl: entry.avatarUrl, id: entry.userId }}
+          user={{ firstName: entry.firstName, lastName: entry.lastName, avatarUrl: entry.avatarUrl, avatarStyle: entry.avatarStyle, id: entry.userId }}
           size={52}
         />
       </div>
-      <p className="mt-3 truncate font-medium">
+      <p className="mt-3 font-medium [overflow-wrap:anywhere]">
         {entry.firstName} {entry.lastName}
       </p>
-      <p className="truncate text-xs text-muted-foreground">{entry.position}</p>
-      <div className="mt-3 flex justify-center text-sm font-semibold">
+      <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{entry.position}</p>
+      <div className="mt-auto flex justify-center pt-3 text-sm font-semibold">
         <MetricValue metric={metric} value={entry.value} />
       </div>
     </div>
@@ -149,7 +149,7 @@ export default function LeaderboardsPage(props: { params?: Record<string, string
           <PageHeader
             title="Лидерборды"
             backHref="/room"
-            description="Выберите свой арен для соревнований! Рейтинги сотрудников по ключевым параметрам."
+            description="Сравните баланс, заработанные коины, задачи и время фокуса."
           />
 
           {boardsQuery.isLoading ? (
@@ -158,7 +158,7 @@ export default function LeaderboardsPage(props: { params?: Record<string, string
             <EmptyState
               icon={<Trophy className="h-5 w-5" />}
               title="Рейтинги пока не настроены"
-              description="Загляните позже — администраторы готовят первые арены."
+              description="Пока нет доступных рейтингов."
             />
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
@@ -170,7 +170,7 @@ export default function LeaderboardsPage(props: { params?: Record<string, string
                     key={board.slug}
                     type="button"
                     onClick={() => setSlug(board.slug)}
-                    className="panel panel-hover p-6 text-left"
+                    className="panel panel-hover flex min-w-0 flex-col p-5 text-left"
                   >
                     <div className="flex items-start gap-4">
                       <span
@@ -186,8 +186,8 @@ export default function LeaderboardsPage(props: { params?: Record<string, string
                         <p className="mt-1 text-sm text-muted-foreground">{board.description}</p>
                       </div>
                     </div>
-                    <div className="mt-5 flex items-center gap-1.5 text-sm font-medium text-primary">
-                      Войти в рейтинг
+                    <div className="mt-auto flex items-center gap-1.5 pt-5 text-sm font-medium text-primary">
+                      Открыть рейтинг
                       <ArrowRight className="h-4 w-4" />
                     </div>
                   </button>
@@ -204,7 +204,7 @@ export default function LeaderboardsPage(props: { params?: Record<string, string
   const board = detailQuery.data?.board;
   const entries: LeaderboardEntry[] = detailQuery.data?.entries ?? [];
   const top = entries.slice(0, 3);
-  // Classic podium: 2nd — left, 1st — center (elevated), 3rd — right.
+  // Place the winner in the center.
   const podiumOrder: { entry: LeaderboardEntry; rank: number }[] = [];
   if (top[1]) podiumOrder.push({ entry: top[1], rank: 2 });
   if (top[0]) podiumOrder.push({ entry: top[0], rank: 1 });
@@ -244,7 +244,7 @@ export default function LeaderboardsPage(props: { params?: Record<string, string
             </div>
 
             {podiumOrder.length === 3 && (
-              <div className="mb-8 grid grid-cols-3 items-end gap-3 sm:gap-4">
+              <div className="mb-8 hidden grid-cols-3 items-stretch gap-4 sm:grid">
                 {podiumOrder.map(({ entry, rank }) => (
                   <PodiumCard key={entry.userId} entry={entry} rank={rank} metric={board.metric} />
                 ))}
@@ -275,13 +275,13 @@ export default function LeaderboardsPage(props: { params?: Record<string, string
                         }
                       }}
                       className={cn(
-                        'flex cursor-pointer items-center gap-3 border-l-2 border-transparent px-4 py-3 transition-colors hover:bg-white/5 sm:gap-4 sm:px-5',
+                        'flex cursor-pointer items-center gap-2 border-l-2 border-transparent px-3 py-3 transition-colors hover:bg-white/5 sm:gap-4 sm:px-5',
                         isMe && 'border-primary bg-primary/5'
                       )}
                     >
                       <span
                         className={cn(
-                          'w-7 shrink-0 text-right font-display text-base font-bold tabular-nums-tight',
+                          'w-5 shrink-0 text-center matrix-number text-sm sm:w-7 sm:text-base font-bold tabular-nums-tight',
                           RANK_TEXT[rank]
                         )}
                       >
@@ -291,17 +291,17 @@ export default function LeaderboardsPage(props: { params?: Record<string, string
                         user={{
                           firstName: entry.firstName,
                           lastName: entry.lastName,
-                          avatarUrl: entry.avatarUrl,
+                          avatarUrl: entry.avatarUrl, avatarStyle: entry.avatarStyle,
                           id: entry.userId,
                         }}
                         size={38}
                       />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">
+                        <p className="text-sm font-medium [overflow-wrap:anywhere]">
                           {entry.firstName} {entry.lastName}
-                          {isMe && <span className="ml-2 text-xs text-primary">— это вы</span>}
+                          {isMe && <span className="ml-2 text-xs text-primary">(вы)</span>}
                         </p>
-                        <p className="truncate text-xs text-muted-foreground">{entry.position}</p>
+                        <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{entry.position}</p>
                       </div>
                       <div className="shrink-0 text-sm font-semibold">
                         <MetricValue metric={board.metric} value={entry.value} />

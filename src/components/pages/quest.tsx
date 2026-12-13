@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
-import { Check, CheckCircle2, Lock, Trophy } from 'lucide-react';
+import { Check, CheckCircle2, Lock, Trophy } from '@/components/shared/dot-icons';
 import { api } from '@/lib/api';
 import { formatCoins, formatDate } from '@/lib/format';
 import { navigate } from '@/lib/router';
@@ -65,9 +65,9 @@ export default function QuestPage() {
       <PageDecor variant="mesh" />
       <PageContainer>
         <PageHeader
-          title="Welcome к нам!"
+          title="Адаптационный квест"
           backHref="/room"
-          description="Адаптационный квест нового сотрудника. Каждый шаг помогает погрузиться в компанию и сразу видно, что нужно сделать."
+          description="Выполните задания квеста по порядку."
         />
 
         {isLoading ? (
@@ -79,8 +79,9 @@ export default function QuestPage() {
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, ease: [0.2, 0.8, 0.2, 1] }}
-              className="panel p-5 sm:p-6"
+              className="panel relative p-5 sm:p-6"
             >
+              {completeMutation.isSuccess && <span key={completeMutation.submittedAt} aria-hidden="true" className="light-wave" />}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <span className="text-sm text-muted-foreground">
                   {completedCount} из {total} шагов
@@ -91,7 +92,7 @@ export default function QuestPage() {
                     Квест завершён
                   </span>
                 ) : (
-                  <span className="font-display text-lg font-bold text-gradient">
+                  <span className="matrix-number text-xl">
                     {progressPercent}%
                   </span>
                 )}
@@ -119,7 +120,7 @@ export default function QuestPage() {
               initial="hidden"
               animate="show"
               variants={{ show: { transition: { staggerChildren: 0.06 } } }}
-              className="mt-6 max-w-3xl space-y-3"
+              className="mt-6 space-y-3"
             >
               {quests.map((quest, index) => {
                 const status = statusOf(quest, index);
@@ -138,7 +139,7 @@ export default function QuestPage() {
                       },
                     }}
                     className={cn(
-                      'panel flex items-start gap-4 p-4 sm:p-5',
+                      'panel grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 p-4 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-4 sm:p-5',
                       status === 'locked' && 'opacity-50',
                       status === 'current' && 'ring-1 ring-primary/30'
                     )}
@@ -159,7 +160,7 @@ export default function QuestPage() {
                     )}
 
                     {/* Content */}
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 [overflow-wrap:anywhere]">
                       <p
                         className={cn(
                           'font-medium',
@@ -181,7 +182,7 @@ export default function QuestPage() {
                     </div>
 
                     {/* Right side */}
-                    <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
+                    <div className="col-start-2 flex flex-wrap items-center gap-2 empty:hidden sm:col-start-3 sm:flex-col sm:items-end">
                       {status === 'completed' && (
                         <>
                           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-0.5 text-xs font-medium text-emerald-300">

@@ -3,6 +3,7 @@
 import { motion } from 'framer-motion';
 import { useId } from 'react';
 import { cn } from '@/lib/utils';
+import { Diamond, Plus, Sparkles, StarBurst as BurstIcon } from './dot-icons';
 import type { ReactNode } from 'react';
 
 /* ------------------------------------------------------------------ */
@@ -65,72 +66,22 @@ function Speck({
   );
 }
 
-/* Старые экспорты сохранены ради совместимости импортов других страниц. */
-export function Sparkle({
-  className,
-  style,
-}: {
-  className?: string;
-  style?: React.CSSProperties;
-}) {
-  return (
-    <svg viewBox="0 0 24 24" className={cn('h-4 w-4', className)} style={style} aria-hidden="true">
-      <path
-        d="M12 0.6c0.9 6.6 4.8 10.5 11.4 11.4-6.6 0.9-10.5 4.8-11.4 11.4C11.1 16.8 7.2 12.9 0.6 12 7.2 11.1 11.1 7.2 12 0.6Z"
-        fill="currentColor"
-      />
-    </svg>
-  );
+type MarkProps = { className?: string; style?: React.CSSProperties };
+
+export function Sparkle({ className, style }: MarkProps) {
+  return <Sparkles className={cn('size-4', className)} style={style} />;
 }
 
-export function StarBurst({
-  className,
-  style,
-}: {
-  className?: string;
-  style?: React.CSSProperties;
-}) {
-  return (
-    <svg
-      viewBox="0 0 48 48"
-      fill="none"
-      className={cn('h-12 w-12', className)}
-      style={style}
-      aria-hidden="true"
-    >
-      <path d="M24 1v46M1 24h46M8.4 8.4l31.2 31.2M39.6 8.4L8.4 39.6" stroke="currentColor" strokeWidth="1" />
-      <circle cx="24" cy="24" r="7.5" stroke="currentColor" strokeWidth="1" />
-      <circle cx="24" cy="24" r="15" stroke="currentColor" strokeWidth="1" strokeDasharray="2 4" />
-    </svg>
-  );
+export function StarBurst({ className, style }: MarkProps) {
+  return <BurstIcon className={cn('size-12', className)} style={style} />;
 }
 
-export function CrossMark({
-  className,
-  style,
-}: {
-  className?: string;
-  style?: React.CSSProperties;
-}) {
-  return (
-    <svg viewBox="0 0 16 16" className={cn('h-3.5 w-3.5', className)} style={style} aria-hidden="true">
-      <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-    </svg>
-  );
+export function CrossMark({ className, style }: MarkProps) {
+  return <Plus className={cn('size-3.5', className)} style={style} />;
 }
 
-export function DiamondMark({
-  className,
-  style,
-}: {
-  className?: string;
-  style?: React.CSSProperties;
-}) {
-  return (
-    <svg viewBox="0 0 20 20" fill="none" className={cn('h-3 w-3', className)} style={style} aria-hidden="true">
-      <rect x="5.8" y="5.8" width="8.4" height="8.4" transform="rotate(45 10 10)" stroke="currentColor" strokeWidth="1.3" />
-    </svg>
-  );
+export function DiamondMark({ className, style }: MarkProps) {
+  return <Diamond className={cn('size-3', className)} style={style} />;
 }
 
 export function Constellation({ className }: { className?: string }) {

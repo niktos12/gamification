@@ -1,10 +1,10 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { ArrowLeft, Inbox } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { ArrowLeft, CoinGlyph, Inbox } from '@/components/shared/dot-icons';
+import { type ReactNode } from 'react';
 import { Link } from '@/lib/router';
-import { formatCoins, initials } from '@/lib/format';
+import { formatCoins } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 /* ------------------------------------------------------------------ */
@@ -12,23 +12,7 @@ import { cn } from '@/lib/utils';
 /* ------------------------------------------------------------------ */
 
 export function Coin({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={cn('h-4 w-4 shrink-0', className)} aria-hidden="true">
-      <defs>
-        <linearGradient id="dotify-coin-gradient" x1="5" y1="4" x2="19" y2="20">
-          <stop offset="0%" stopColor="#fcd34d" />
-          <stop offset="55%" stopColor="#f5b52e" />
-          <stop offset="100%" stopColor="#d97706" />
-        </linearGradient>
-      </defs>
-      <circle cx="12" cy="12" r="10" fill="url(#dotify-coin-gradient)" />
-      <circle cx="12" cy="12" r="7.4" fill="none" stroke="rgba(120,53,15,0.4)" strokeWidth="1.4" strokeDasharray="2.4 2.4" />
-      <path
-        d="M12 6.6l1.5 3.4 3.7.45-2.75 2.4.85 3.65L12 14.55 8.7 16.5l.85-3.65L6.8 10.45l3.7-.45z"
-        fill="rgba(120,53,15,0.55)"
-      />
-    </svg>
-  );
+  return <CoinGlyph className={cn('size-4 shrink-0 text-amber-400', className)} />;
 }
 
 export function CoinAmount({
@@ -41,62 +25,16 @@ export function CoinAmount({
   iconClassName?: string;
 }) {
   return (
-    <span className={cn('inline-flex items-center gap-1.5 font-medium', className)}>
+    <span className={cn('inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap align-middle font-medium', className)}>
       <Coin className={cn('h-4 w-4', iconClassName)} />
-      <span className="tabular-nums-tight">{formatCoins(value)}</span>
+      <span key={value} className="matrix-number digit-change">{formatCoins(value)}</span>
     </span>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* Avatar (initials fallback with deterministic accent gradient)       */
-/* ------------------------------------------------------------------ */
+export { Avatar } from './matrix-avatar';
 
-const AVATAR_PALETTES = [
-  'from-zinc-400 to-zinc-600',
-  'from-zinc-500 to-zinc-700',
-  'from-zinc-600 to-zinc-800',
-  'from-zinc-700 to-zinc-900',
-  'from-neutral-500 to-neutral-700',
-  'from-neutral-600 to-neutral-800',
-];
-
-export function Avatar({
-  user,
-  size = 40,
-  className,
-}: {
-  user: { firstName: string; lastName: string; avatarUrl?: string; id?: number };
-  size?: number;
-  className?: string;
-}) {
-  const hasImage = Boolean(user.avatarUrl);
-  const palette = AVATAR_PALETTES[Math.abs(user.id ?? 0) % AVATAR_PALETTES.length];
-  return (
-    <span
-      className={cn(
-        'relative inline-flex shrink-0 select-none items-center justify-center overflow-hidden rounded-full',
-        !hasImage && `bg-gradient-to-br ${palette}`,
-        className
-      )}
-      style={{ width: size, height: size }}
-      aria-hidden="true"
-    >
-      {hasImage ? (
-        <img src={user.avatarUrl} alt={`${user.firstName} ${user.lastName}`} className="h-full w-full object-cover" />
-      ) : (
-        <span
-          className="font-display font-semibold text-white/90"
-          style={{ fontSize: Math.max(11, size * 0.36) }}
-        >
-          {initials(user.firstName, user.lastName)}
-        </span>
-      )}
-    </span>
-  );
-}
-
-/* ------------------------------------------------------------------ */
 /* Page chrome                                                         */
 /* ------------------------------------------------------------------ */
 
@@ -118,9 +56,9 @@ export function PageHeader({
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, ease: [0.2, 0.8, 0.2, 1] }}
-      className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
+      className="mb-6 flex flex-col gap-4 sm:mb-8 md:flex-row md:items-end md:justify-between"
     >
-      <div>
+      <div className="min-w-0 [overflow-wrap:anywhere]">
         {backHref && (
           <Link
             href={backHref}
@@ -133,9 +71,9 @@ export function PageHeader({
         <h1 className={cn('font-display text-2xl font-bold leading-tight sm:text-4xl', accent)}>
           {title}
         </h1>
-        {description && <p className="mt-2 max-w-2xl text-sm text-muted-foreground sm:text-base">{description}</p>}
+        {description && <p className="mt-2 max-w-2xl text-pretty text-sm text-muted-foreground sm:text-base">{description}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2 md:shrink-0">{actions}</div>}
     </motion.div>
   );
 }
@@ -207,14 +145,14 @@ export function StatCard({
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, ease: [0.2, 0.8, 0.2, 1] }}
-      className="panel panel-hover p-5"
+      className="panel flex min-w-0 flex-col p-3.5 sm:p-5"
     >
-      <div className="flex items-center gap-2 text-muted-foreground">
+      <div className="flex items-center gap-2 text-muted-foreground max-sm:[&>svg]:hidden">
         {icon}
-        <span className="text-xs font-medium uppercase tracking-wider">{label}</span>
+        <span className="text-xs font-medium sm:uppercase sm:tracking-wider">{label}</span>
       </div>
-      <div className={cn('mt-3 font-display text-2xl font-bold', valueClassName)}>{value}</div>
-      {hint && <div className="mt-1 text-xs text-muted-foreground">{hint}</div>}
+      <div className={cn('mt-auto pt-3 font-display text-lg font-bold [overflow-wrap:anywhere] sm:text-2xl', valueClassName)}>{typeof value === 'number' ? <span className="matrix-number">{value}</span> : value}</div>
+      {hint && <div className="mt-1 text-xs text-muted-foreground [overflow-wrap:anywhere]">{hint}</div>}
     </motion.div>
   );
 }

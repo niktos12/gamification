@@ -26,11 +26,11 @@ import {
   Vote,
   Wallet,
   X,
-  type LucideIcon,
-} from 'lucide-react';
+  type DotIcon,
+} from '@/components/shared/dot-icons';
 
 import { api } from '@/lib/api';
-import { formatDate, formatDateTime, fullName } from '@/lib/format';
+import { formatDate, formatDateTime, fullName, ORDER_STATUS } from '@/lib/format';
 import { useAuthStore } from '@/store/auth';
 import { cn } from '@/lib/utils';
 import type {
@@ -114,7 +114,7 @@ type SectionId =
   | 'orders'
   | 'settings';
 
-const SECTIONS: { id: SectionId; label: string; icon: LucideIcon }[] = [
+const SECTIONS: { id: SectionId; label: string; icon: DotIcon }[] = [
   { id: 'overview', label: 'Обзор', icon: LayoutDashboard },
   { id: 'employees', label: 'Сотрудники', icon: Users },
   { id: 'tasks', label: 'Задачи', icon: ClipboardList },
@@ -126,12 +126,6 @@ const SECTIONS: { id: SectionId; label: string; icon: LucideIcon }[] = [
   { id: 'settings', label: 'Настройки', icon: SettingsIcon },
 ];
 
-const ORDER_STATUS: { value: string; label: string }[] = [
-  { value: 'new', label: 'Новый' },
-  { value: 'processing', label: 'В обработке' },
-  { value: 'completed', label: 'Выполнен' },
-  { value: 'cancelled', label: 'Отменён' },
-];
 
 /* ------------------------------------------------------------------ */
 /* Shared building blocks                                              */
@@ -267,7 +261,7 @@ function OverviewSection({ onNavigate }: { onNavigate: (id: SectionId) => void }
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-4 xl:grid-cols-4">
         <StatCard icon={<Users className="h-4 w-4" />} label="Сотрудники" value={s.usersCount} />
         <StatCard
           icon={<Coins className="h-4 w-4" />}
@@ -292,9 +286,8 @@ function OverviewSection({ onNavigate }: { onNavigate: (id: SectionId) => void }
         />
       </div>
 
-      <div className="panel p-5">
+      <div className="panel p-5 lg:hidden">
         <SectionTitle>Быстрый доступ</SectionTitle>
-        <p className="mt-1 text-sm text-muted-foreground">Переходите к разделам управления платформой.</p>
         <div className="mt-4 flex flex-wrap gap-2">
           {SECTIONS.filter((item) => item.id !== 'overview').map((item) => (
             <button
@@ -1261,6 +1254,8 @@ function CatalogSection() {
   const invalidate = () => {
     qc.invalidateQueries({ queryKey: ['admin', 'products'] });
     qc.invalidateQueries({ queryKey: ['products'] });
+    qc.invalidateQueries({ queryKey: ['product'] });
+    qc.invalidateQueries({ queryKey: ['reward-showcase'] });
   };
 
   const createMutation = useMutation({
@@ -1921,6 +1916,7 @@ function OrdersSection() {
     onSuccess: () => {
       toast.success('Статус заказа обновлён');
       qc.invalidateQueries({ queryKey: ['admin', 'orders'] });
+      qc.invalidateQueries({ queryKey: ['orders'] });
     },
     onError: (err: Error) => toast.error(err.message),
   });
@@ -2075,7 +2071,7 @@ function SettingsForm({ initial }: { initial: SettingsMap }) {
           <Input
             value={form.supportTelegram}
             onChange={(e) => setForm((f) => ({ ...f, supportTelegram: e.target.value }))}
-            placeholder="@dotify_support"
+            placeholder="@gametify_support"
           />
         </Field>
       </div>
@@ -2139,7 +2135,7 @@ export default function AdminPage(_props: { params?: Record<string, string> }) {
     return (
       <div className="relative py-8 sm:py-12">
         <PageDecor variant="side" />
-        <PageContainer className="max-w-7xl">
+        <PageContainer>
           <EmptyState
             icon={<ShieldAlert className="h-5 w-5" />}
             title="Доступ запрещён"
@@ -2153,13 +2149,10 @@ export default function AdminPage(_props: { params?: Record<string, string> }) {
   return (
     <div className="relative py-8 sm:py-12">
       <PageDecor variant="side" />
-      <PageContainer className="max-w-7xl">
-        <PageHeader
-          title="Админ-панель"
-          description="Личный кабинет администратора: полный доступ к расширенной функциональности управления платформой."
-        />
+      <PageContainer>
+        <PageHeader title="Админ-панель" />
 
-        <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
           {/* Desktop sidebar */}
           <aside className="hidden lg:block">
             <nav
@@ -2190,34 +2183,20 @@ export default function AdminPage(_props: { params?: Record<string, string> }) {
             </nav>
           </aside>
 
-          {/* Mobile section chips */}
-          <div className="lg:hidden">
-            <div
-              className="-mx-4 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6"
-              data-lenis-prevent
-            >
-              <div className="flex w-max gap-2">
-                {SECTIONS.map((item) => {
-                  const active = section === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setSection(item.id)}
-                      className={cn(
-                        'inline-flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-2 text-sm transition-colors',
-                        active
-                          ? 'border-primary/40 bg-white/8 text-foreground'
-                          : 'border-white/10 bg-white/5 text-muted-foreground'
-                      )}
-                    >
-                      <item.icon className="h-3.5 w-3.5" />
-                      {item.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+          <div className="min-w-0 lg:hidden">
+            <Select value={section} onValueChange={value => setSection(value as SectionId)}>
+              <SelectTrigger className="w-full" aria-label="Раздел админ-панели">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {SECTIONS.map(item => (
+                  <SelectItem key={item.id} value={item.id}>
+                    <item.icon className="size-4" />
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           {/* Content */}

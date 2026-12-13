@@ -1,3 +1,4 @@
+import { navigate } from '@/lib/router';
 import { useAuthStore } from '@/store/auth';
 import type {
   AdminStats,
@@ -25,37 +26,18 @@ import type {
   WheelInfo,
 } from '@/lib/types';
 
-/**
- * API client.
- *
- * - In production the frontend talks to the Express backend via
- *   NEXT_PUBLIC_API_URL (e.g. http://localhost:3001).
- * - In the sandbox preview there is no configurable origin, so requests are
- *   routed through the local gateway with the ?XTransformPort=3001 marker.
- */
-const API_URL = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/$/, '');
+import { apiOrigins, apiRequest, ApiError } from './api-transport';
 
-function buildUrl(path: string): string {
-  if (API_URL) return `${API_URL}${path}`;
-  const sep = path.includes('?') ? '&' : '?';
-  return `${path}${sep}XTransformPort=3001`;
-}
+export { ApiError };
 
-export class ApiError extends Error {
-  constructor(
-    public status: number,
-    message: string
-  ) {
-    super(message);
-  }
-}
+const origins = apiOrigins(process.env.NEXT_PUBLIC_API_URL);
 
 type InvalidateTarget = 'me' | 'cart';
 
 function onUnauthorized() {
   useAuthStore.getState().clear();
   if (typeof window !== 'undefined') {
-    window.location.hash = '#/auth';
+    navigate('/auth');
   }
 }
 
@@ -66,28 +48,17 @@ async function request<T>(
   const { invalidate, ...init } = options;
   const token = useAuthStore.getState().token;
 
-  const res = await fetch(buildUrl(path), {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(init.headers || {}),
-    },
-  });
-
-  if (!res.ok) {
-    let message = 'Ошибка сервера';
-    try {
-      const data = (await res.json()) as { error?: string };
-      if (data?.error) message = data.error;
-    } catch {
-      /* keep default message */
-    }
-    if (res.status === 401) {
+  const headers = new Headers(init.headers);
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  if (init.body != null && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+  let result: T;
+  try {
+    result = await apiRequest<T>(origins, path, { ...init, headers });
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401 && token && useAuthStore.getState().token === token) {
       onUnauthorized();
-      throw new ApiError(401, 'Требуется авторизация');
     }
-    throw new ApiError(res.status, message);
+    throw error;
   }
 
   if (invalidate?.length) {
@@ -100,8 +71,7 @@ async function request<T>(
     }
   }
 
-  const text = await res.text();
-  return (text ? JSON.parse(text) : null) as T;
+  return result;
 }
 
 export const api = {
@@ -112,7 +82,7 @@ export const api = {
         body: JSON.stringify({ email, password }),
       }),
     register: (payload: { email: string; password: string; firstName: string; lastName?: string }) =>
-      request<AuthResponse>('/api/auth/register', {
+      request<AuthResponse | { pendingApproval: true }>('/api/auth/register', {
         method: 'POST',
         body: JSON.stringify(payload),
         invalidate: ['me'],
@@ -127,6 +97,7 @@ export const api = {
   },
 
   users: {
+    room: () => request<{ employees: number; tasks: number; surveys: number; auctions: number; rank: number | null }>('/api/users/me/room'),
     list: () => request<{ users: User[] }>('/api/users'),
     get: (id: number) => request<PublicProfile>(`/api/users/${id}`),
   },
@@ -184,7 +155,6 @@ export const api = {
     spin: () =>
       request<SpinResult>('/api/wheel/spin', {
         method: 'POST',
-        invalidate: ['me'],
       }),
   },
 
@@ -259,6 +229,7 @@ export const api = {
   },
 
   products: {
+    showcase: () => request<{ products: Pick<Product, 'id' | 'title' | 'price' | 'imageUrl'>[] }>('/api/products/showcase'),
     list: (params?: { category?: string; search?: string }) => {
       const q = new URLSearchParams();
       if (params?.category) q.set('category', params.category);
@@ -306,8 +277,9 @@ export const api = {
 
   orders: {
     my: () => request<{ orders: Order[] }>('/api/orders'),
-    checkout: (comment?: string) =>
+    checkout: (comment: string, key: string) =>
       request<CheckoutResult>('/api/orders/checkout', {
+        headers: { 'Idempotency-Key': key },
         method: 'POST',
         body: JSON.stringify({ comment: comment || '' }),
         invalidate: ['me', 'cart'],

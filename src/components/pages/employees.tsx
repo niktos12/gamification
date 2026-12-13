@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Search, Users } from 'lucide-react';
+import { Search, Users } from '@/components/shared/dot-icons';
 import { api } from '@/lib/api';
 import { Link } from '@/lib/router';
 import { fullName } from '@/lib/format';
@@ -89,7 +89,7 @@ export default function EmployeesPage(props: { params?: Record<string, string> }
       <PageContainer>
         <PageHeader
           title="Сотрудники компании"
-          description="У каждого есть ссылка на его публичную страницу. Найдите коллегу и посмотрите его достижения."
+          description="Найдите коллегу по имени."
         />
 
         <div className="relative mb-6 max-w-md">

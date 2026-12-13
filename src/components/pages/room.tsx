@@ -1,185 +1,134 @@
 'use client';
 
-import { useEffect } from 'react';
-import { motion } from 'framer-motion';
-import {
-  ArrowRight,
-  ArrowUpRight,
-  CheckCircle2,
-  ClipboardList,
-  Crown,
-  Gavel,
-  MessageSquareText,
-  Rocket,
-  Sparkles,
-  Timer,
-  Trophy,
-  Users,
-  type LucideIcon,
-} from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { api } from '@/lib/api';
-import { navigate } from '@/lib/router';
-import { useAuthStore } from '@/store/auth';
-import { Button } from '@/components/ui/button';
+import {
+  ArrowRight, ArrowUpRight, ClipboardList, CoinGlyph, Crown, Gavel, MessageSquareText,
+  Rocket, Sparkles, Timer, Trophy, Users, type DotIcon,
+} from '@/components/shared/dot-icons';
+import { DotRing } from '@/components/shared/dot-ring';
 import { Progress } from '@/components/ui/progress';
-import { CoinAmount, PageHeader } from '@/components/shared/ui-kit';
-import { PageContainer, PageDecor } from '@/components/shared/decor';
+import { PageHeader } from '@/components/shared/ui-kit';
+import { PageContainer } from '@/components/shared/decor';
+import { api } from '@/lib/api';
+import { Link } from '@/lib/router';
+import { formatCoins } from '@/lib/format';
+import { useAuthStore } from '@/store/auth';
+import { cn } from '@/lib/utils';
 
-type TileColor = 'iris' | 'amber' | 'lilac' | 'violet';
-
-const TILE_COLORS: Record<TileColor, string> = {
-  iris: 'bg-white/10 text-white',
-  amber: 'bg-[#a855f7]/15 text-[#c084fc]',
-  lilac: 'bg-white/8 text-neutral-300',
-  violet: 'bg-white/10 text-neutral-200',
-};
-
-interface Tile {
-  title: string;
-  icon: LucideIcon;
-  color: TileColor;
-  description: string;
-  href: string;
+function Widget({ title, icon: Icon, href, children, className }: {
+  title: string; icon: DotIcon; href: string; children: ReactNode; className?: string;
+}) {
+  return (
+    <Link href={href} className={cn('panel panel-hover group flex min-w-0 flex-col gap-4 p-4 sm:p-5', className)}>
+      <span className="flex items-start gap-2 text-sm font-semibold leading-tight sm:text-base">
+        <Icon className="size-5 shrink-0 max-[400px]:hidden" />
+        <span className="min-w-0">{title}</span>
+        <ArrowUpRight className="ml-auto size-4 shrink-0 opacity-50 group-hover:opacity-100 max-[380px]:hidden" />
+      </span>
+      {children}
+    </Link>
+  );
 }
 
-const TILES: Tile[] = [
-  { title: 'Биржа задач', icon: ClipboardList, color: 'iris', description: 'Выполняйте задачи и зарабатывайте бонусы', href: '/room/tasks' },
-  { title: 'Челленджи', icon: Trophy, color: 'amber', description: 'Участствуйте в соревнованиях', href: '/room/challenges' },
-  { title: 'Колесо фортуны', icon: Sparkles, color: 'lilac', description: 'Крутите игру', href: '/room/wheel' },
-  { title: 'Лидерборды', icon: Crown, color: 'violet', description: 'Следите за рейтингом', href: '/room/leaderboards' },
-  { title: 'Опросники', icon: MessageSquareText, color: 'iris', description: 'Зарабатывайте за опросы', href: '/room/surveys' },
-  { title: 'Аукционы', icon: Gavel, color: 'amber', description: 'Побеждайте в торгах', href: '/room/auctions' },
-  { title: 'Помодоро Таймер', icon: Timer, color: 'lilac', description: 'Работайте с фокусом', href: '/room/pomodoro' },
-  { title: 'Сотрудники', icon: Users, color: 'violet', description: 'Список сотрудников компании', href: '/employees' },
-];
+function Figure({ value, caption }: { value?: string | number | null; caption: string }) {
+  return <span className="mt-auto flex flex-col gap-1">
+    <span className="matrix-number text-3xl leading-tight sm:text-4xl">{value ?? '—'}</span>
+    <span className="text-xs text-neutral-400 sm:text-sm">{caption}</span>
+  </span>;
+}
 
-export default function RoomPage(props: { params?: Record<string, string> }) {
-  const { user, setUser } = useAuthStore();
-
-  const questsQ = useQuery({ queryKey: ['quests'], queryFn: api.quests.list });
-  const meQ = useQuery({ queryKey: ['me'], queryFn: api.auth.me });
-
-  useEffect(() => {
-    if (meQ.data?.user) setUser(meQ.data.user);
-  }, [meQ.data, setUser]);
-
-  const quests = questsQ.data;
-  const questDone = Boolean(quests && quests.progressPercent >= 100);
+export default function RoomPage() {
+  const user = useAuthStore(state => state.user);
+  const { data: stats } = useQuery({ queryKey: ['room'], queryFn: api.users.room, staleTime: 0 });
+  const { data: quest } = useQuery({ queryKey: ['quests'], queryFn: api.quests.list });
+  const { data: wheel } = useQuery({ queryKey: ['wheel'], queryFn: api.wheel.info, staleTime: 0 });
+  const { data: focus } = useQuery({ queryKey: ['pomodoro'], queryFn: api.pomodoro.stats });
+  const { data } = useQuery({ queryKey: ['challenges'], queryFn: api.challenges.list });
+  const active = data?.challenges.filter(c => c.status === 'active');
+  const current = active?.find(c => c.myProgress != null && c.myProgress < (c.taskCount ?? 0))
+    ?? active?.find(c => c.myProgress != null) ?? active?.[0];
+  const next = quest?.quests.find(step => !step.completed);
+  const percent = quest?.progressPercent ?? 0;
 
   return (
-    <div className="relative py-8 sm:py-12">
-      <PageDecor variant="landing" />
+    <div className="py-8 sm:py-12">
       <PageContainer>
-        <PageHeader
-          title={`Привет, ${user?.firstName ?? 'друг'}!`}
-          description="Главный навигационный хаб геймификации. Здесь собраны все игровые механики платформы."
-          actions={
-            <>
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm">
-                <CoinAmount value={user?.balance ?? 0} className="text-amber-300" />
-              </span>
-              <Button variant="outline" onClick={() => navigate('/catalog')}>
-                Каталог призов
-              </Button>
-            </>
-          }
-        />
-
-        {/* Featured quest banner / completed chip */}
-        {quests && !questDone && (
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: [0.2, 0.8, 0.2, 1] }}
-            className="mb-8 rounded-[20px] bg-gradient-to-r from-white/50 via-white/10 to-[#a855f7]/50 p-[1px]"
-          >
-            <div className="rounded-[19px] bg-[#0b0b0e] p-5 sm:p-6">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white">
-                  <Rocket className="h-5 w-5" />
+        <PageHeader title={`Привет, ${user?.firstName ?? 'друг'}!`} actions={
+          <Link href="/catalog" className="inline-flex items-center gap-3 rounded-full border border-white/15 px-4 py-2 text-sm hover:bg-white/10">
+            Каталог наград <ArrowRight className="size-4" />
+          </Link>
+        } />
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <Widget title="Адаптационный квест" icon={Rocket} href="/room/quest" className="col-span-2">
+            <span className="mt-auto flex items-center justify-between gap-3">
+              <span className="flex min-w-0 flex-col gap-2">
+                <span className="text-xs text-neutral-400 sm:text-sm">
+                  {quest ? `Задания · ${quest.completedCount} из ${quest.total}` : 'Прогресс'}
                 </span>
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium">Адаптационный квест «Welcome к нам!»</p>
-                  <p className="mt-0.5 text-sm text-muted-foreground">
-                    {quests.completedCount} из {quests.total} заданий выполнено
-                  </p>
-                </div>
-                <Button onClick={() => navigate('/room/quest')} className="shrink-0">
-                  Продолжить
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-              </div>
-              <Progress value={quests.progressPercent} className="mt-4 h-2" />
-            </div>
-          </motion.div>
-        )}
-
-        {quests && questDone && (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className="mb-8"
-          >
-            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-sm font-medium text-emerald-300">
-              <CheckCircle2 className="h-4 w-4" />
-              Адаптационный квест завершён
+                <span className="line-clamp-2 text-base font-semibold leading-tight sm:text-xl">
+                  {next?.title ?? (percent >= 100 ? 'Квест завершён' : 'Задания квеста')}
+                </span>
+                <span className="mt-1 flex items-center gap-2 text-xs text-violet-300 sm:text-sm">
+                  {percent >= 100 ? 'Посмотреть' : percent ? 'Продолжить' : 'Начать'} <ArrowRight className="size-4" />
+                </span>
+              </span>
+              <span className="relative grid size-[86px] shrink-0 place-items-center sm:size-[116px]">
+                <DotRing percent={percent} count={44} className="absolute inset-0 size-full text-[#be86ff]" />
+                <span className="matrix-number text-xl sm:text-3xl">{quest ? `${percent}%` : '—'}</span>
+              </span>
             </span>
-          </motion.div>
-        )}
-
-        {/* Navigation tiles */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {TILES.map((tile, i) => {
-            const Icon = tile.icon;
-            return (
-              <motion.div
-                key={tile.href}
-                initial={{ opacity: 0, y: 18 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: i * 0.05, ease: [0.2, 0.8, 0.2, 1] }}
-                className="panel panel-hover group cursor-pointer p-5"
-                onClick={() => navigate(tile.href)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') navigate(tile.href);
-                }}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <span
-                    className={`flex h-11 w-11 items-center justify-center rounded-xl ${TILE_COLORS[tile.color]}`}
-                  >
-                    <Icon className="h-5 w-5" />
-                  </span>
-                  <ArrowUpRight className="h-4 w-4 text-muted-foreground opacity-0 transition-all duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" />
-                </div>
-                <p className="mt-4 font-medium">{tile.title}</p>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{tile.description}</p>
-              </motion.div>
-            );
-          })}
+          </Widget>
+          <Widget title="Баланс" icon={CoinGlyph} href="/cabinet" className="balance-widget">
+            <span className="mt-auto flex flex-col gap-1">
+              <span className={cn('matrix-number leading-tight [overflow-wrap:anywhere]', (user?.balance ?? 0) > 99999 ? 'text-xl sm:text-3xl' : 'text-3xl sm:text-4xl xl:text-5xl')}>
+                {formatCoins(user?.balance)}
+              </span>
+              <span className="text-xs text-neutral-600 sm:text-sm">На счету</span>
+            </span>
+          </Widget>
+          <Widget title="Колесо фортуны" icon={Sparkles} href="/room/wheel">
+            <span className="relative my-auto grid size-14 place-items-center self-center sm:size-[70px]">
+              {[24, 15, 8].map((count, i) => <DotRing key={count} percent={100} count={count}
+                className={cn('absolute motion-safe:transition-transform motion-safe:duration-700 motion-safe:group-hover:rotate-90',
+                  ['size-full', 'size-[65%] text-neutral-500', 'size-[34%] text-violet-400'][i])} />)}
+            </span>
+            <span className="flex items-center justify-center gap-1.5 text-center text-xs sm:text-sm">
+              {wheel?.canSpin && <span className="size-1.5 rounded-full bg-[#b477ff]" />}
+              {wheel ? wheel.canSpin ? 'Крутить' : 'До завтра' : 'Призы дня'}
+            </span>
+          </Widget>
+          <Widget title="Помодоро" icon={Timer} href="/room/pomodoro">
+            <span className="mt-auto flex flex-col gap-1">
+              <span className="matrix-number text-3xl sm:text-4xl">25<span className="text-[#ff615f]">:</span>00</span>
+              <span className="text-xs text-neutral-400 sm:text-sm">Сегодня · {focus?.todayFocusMinutes ?? '—'} мин</span>
+            </span>
+          </Widget>
+          <Widget title="Челленджи" icon={Trophy} href="/room/challenges" className="col-span-2 max-lg:row-start-4">
+            <span className="mt-auto grid gap-2">
+              <span className="line-clamp-2 font-medium [overflow-wrap:anywhere]">{current?.title ?? (data ? 'Пока нет активных челленджей' : 'Соревнования команды')}</span>
+              {current && (current.myProgress != null && current.taskCount ? <>
+                <span className="text-sm text-neutral-400">Выполнено заданий · {current.myProgress} из {current.taskCount}</span>
+                <Progress value={current.myProgress} max={current.taskCount} className="mt-1 text-violet-300" />
+              </> : <span className="text-sm text-neutral-400">Участников · {current.participantCount ?? 0}</span>)}
+            </span>
+          </Widget>
+          <Widget title="Биржа задач" icon={ClipboardList} href="/room/tasks">
+            <Figure value={stats?.tasks} caption="Доступно" />
+          </Widget>
+          <Widget title="Лидерборды" icon={Crown} href="/room/leaderboards">
+            <Figure value={stats?.rank ? `#${stats.rank}` : null} caption="По бонусам" />
+          </Widget>
+          <Widget title="Опросники" icon={MessageSquareText} href="/room/surveys">
+            <Figure value={stats?.surveys} caption="Без ответа" />
+          </Widget>
+          <Widget title="Аукционы" icon={Gavel} href="/room/auctions">
+            <Figure value={stats?.auctions} caption="Лотов" />
+          </Widget>
+          <Widget title="Сотрудники" icon={Users} href="/employees">
+            <Figure value={stats?.employees} caption="В команде" />
+          </Widget>
         </div>
-
-        {/* Bottom hint */}
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, delay: 0.3 }}
-          className="panel panel-hover group mt-6 flex cursor-pointer items-center justify-between gap-4 p-5"
-          onClick={() => navigate('/catalog')}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') navigate('/catalog');
-          }}
-        >
-          <p className="text-sm text-muted-foreground sm:text-base">
-            Каждая активность приносит коины — обменивайте их в каталоге
-          </p>
-          <ArrowRight className="h-5 w-5 shrink-0 text-primary transition-transform duration-300 group-hover:translate-x-1.5" />
-        </motion.div>
       </PageContainer>
     </div>
   );

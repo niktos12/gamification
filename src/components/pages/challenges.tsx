@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
-import { Calendar, CheckCircle2, ListChecks, Plus, Trophy, Users } from 'lucide-react';
+import { Calendar, CheckCircle2, ListChecks, Plus, Trophy, Users } from '@/components/shared/dot-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
@@ -140,8 +140,8 @@ export default function ChallengesPage(props: { params?: Record<string, string> 
           muted ? 'opacity-70 hover:opacity-100' : 'panel-hover'
         } ${isSelected ? 'border-primary/50 ring-1 ring-primary/30' : ''}`}
       >
-        <div className="flex items-start justify-between gap-2">
-          <p className="font-medium leading-snug">{c.title}</p>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <p className="min-w-0 flex-[1_1_11rem] font-medium leading-snug [overflow-wrap:anywhere]">{c.title}</p>
           {c.myProgress != null && (
             <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/30 bg-white/10 px-2.5 py-0.5 text-xs font-medium text-white">
               <CheckCircle2 className="h-3 w-3" />
@@ -154,9 +154,10 @@ export default function ChallengesPage(props: { params?: Record<string, string> 
           {formatDate(c.startDate)} — {formatDate(c.endDate)}
         </p>
         {c.myProgress != null && c.taskCount ? (
-          <p className="mt-2 text-xs font-medium text-primary">
-            {c.myProgress}/{c.taskCount} заданий
-          </p>
+          <div className="mt-2 text-xs text-neutral-300">
+            {c.myProgress} из {c.taskCount} заданий
+            <Progress className="mt-2 h-1.5" value={c.myProgress} max={c.taskCount} />
+          </div>
         ) : null}
       </button>
     );
@@ -169,7 +170,7 @@ export default function ChallengesPage(props: { params?: Record<string, string> 
         <PageHeader
           title="Челленджи"
           backHref="/room"
-          description="Командные и индивидуальные соревнования. Призы — коины, бейджи и даже обеды с руководством."
+          description="Выберите челлендж, чтобы посмотреть задания, сроки и награды."
           actions={
             user?.role === 'admin' ? (
               <Button onClick={() => setCreateOpen(true)}>
@@ -189,16 +190,16 @@ export default function ChallengesPage(props: { params?: Record<string, string> 
             description="Загляните позже — скоро появятся новые соревнования"
           />
         ) : (
-          <div className="grid gap-6 lg:grid-cols-5">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
             {/* Left: list */}
-            <div className="flex flex-col gap-6 lg:col-span-2">
+            <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
               <div>
                 <SectionTitle className="mb-3">Текущие</SectionTitle>
                 {active.length === 0 ? (
                   <p className="text-sm text-muted-foreground">Нет активных соревнований</p>
                 ) : (
                   <div
-                    className="flex max-h-96 flex-col gap-3 overflow-y-auto pr-1 lg:max-h-none"
+                    className="flex max-h-96 flex-col gap-3 overflow-y-auto lg:max-h-none"
                     data-lenis-prevent
                   >
                     {active.map((c) => renderChallengeCard(c, false))}
@@ -216,12 +217,12 @@ export default function ChallengesPage(props: { params?: Record<string, string> 
             </div>
 
             {/* Right: detail */}
-            <div className="lg:col-span-3">
+            <div className="min-w-0 [overflow-wrap:anywhere] lg:col-span-3">
               {!selectedId ? (
                 <EmptyState
                   icon={<Trophy className="h-5 w-5" />}
                   title="Выберите челлендж"
-                  description="Выберите соревнование из списка слева, чтобы увидеть детали"
+                  description="Выберите соревнование из списка"
                 />
               ) : detailQ.isLoading || !detail ? (
                 <LoadingBlock />
@@ -314,13 +315,13 @@ export default function ChallengesPage(props: { params?: Record<string, string> 
                             key={t.id}
                             className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/5 bg-white/[0.03] px-3 py-2.5"
                           >
-                            <p className="min-w-0 flex-1 truncate text-sm font-medium">{t.title}</p>
+                            <p className="min-w-0 flex-[1_1_10rem] text-sm font-medium">{t.title}</p>
                             <div className="flex shrink-0 items-center gap-3">
                               <CoinAmount value={t.reward} className="text-amber-300" />
                               <Button
                                 size="sm"
                                 disabled={
-                                  !detail.joined ||
+                                  t.completed || !detail.joined ||
                                   completeMutation.isPending ||
                                   detail.challenge.status !== 'active'
                                 }
@@ -331,7 +332,7 @@ export default function ChallengesPage(props: { params?: Record<string, string> 
                                   })
                                 }
                               >
-                                Выполнить
+                                {t.completed ? 'Выполнено' : 'Выполнить'}
                               </Button>
                             </div>
                           </div>
@@ -371,7 +372,7 @@ export default function ChallengesPage(props: { params?: Record<string, string> 
                                 {idx + 1}
                               </span>
                               <Avatar
-                                user={{ firstName: p.firstName, lastName: p.lastName, id: p.userId }}
+                                user={{ ...p, id: p.userId }}
                                 size={34}
                               />
                               <div className="min-w-0 flex-1">
@@ -380,7 +381,7 @@ export default function ChallengesPage(props: { params?: Record<string, string> 
                                 </p>
                                 <p className="truncate text-xs text-muted-foreground">{p.position}</p>
                               </div>
-                              <div className="w-24 shrink-0 sm:w-32">
+                              <div className="w-14 shrink-0 sm:w-28">
                                 <Progress
                                   value={progressPercent(p.progress, detail.challenge.taskCount ?? detail.tasks.length)}
                                   className="h-1.5"

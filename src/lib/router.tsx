@@ -1,70 +1,34 @@
 'use client';
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type MouseEvent,
-  type ReactNode,
-} from 'react';
+import NextLink from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, type ReactNode, type MouseEvent } from 'react';
 
-/* ------------------------------------------------------------------ */
-/* Tiny hash-based router (the whole SPA lives on the `/` route).      */
-/* ------------------------------------------------------------------ */
-
-function readPath(): string {
-  if (typeof window === 'undefined') return '/';
-  const raw = window.location.hash.replace(/^#/, '');
-  return raw.length > 0 ? raw : '/';
-}
-
-interface RouterValue {
-  path: string;
-}
-
-const RouterContext = createContext<RouterValue>({ path: '/' });
+let push: ((path: string) => void) | undefined;
 
 export function RouterProvider({ children }: { children: ReactNode }) {
-  const [path, setPath] = useState('/');
-
+  const router = useRouter();
   useEffect(() => {
-    const sync = () => setPath(readPath());
-    sync();
-    window.addEventListener('hashchange', sync);
-    return () => window.removeEventListener('hashchange', sync);
-  }, []);
-
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-  }, [path]);
-
-  const value = useMemo(() => ({ path }), [path]);
-  return <RouterContext.Provider value={value}>{children}</RouterContext.Provider>;
+    push = route => router.push(route);
+    const migrateBookmark = () => {
+      const hash = window.location.hash;
+      if (/^#\/(?![\/\\])/.test(hash)) router.replace(hash.slice(1));
+    };
+    migrateBookmark();
+    window.addEventListener('hashchange', migrateBookmark);
+    return () => {
+      push = undefined;
+      window.removeEventListener('hashchange', migrateBookmark);
+    };
+  }, [router]);
+  return children;
 }
 
-export function useRoute(): string {
-  return useContext(RouterContext).path;
-}
+export const useRoute = usePathname;
 
-export function navigate(to: string) {
-  if (typeof window === 'undefined') return;
-  window.location.hash = to.startsWith('#') ? to.slice(1) : to;
-}
-
-export function useQueryParams(): Record<string, string> {
-  const path = useRoute();
-  return useMemo(() => {
-    const idx = path.indexOf('?');
-    if (idx === -1) return {};
-    const params: Record<string, string> = {};
-    for (const [k, v] of new URLSearchParams(path.slice(idx + 1))) {
-      params[k] = v;
-    }
-    return params;
-  }, [path]);
+export function navigate(path: string) {
+  if (push) push(path);
+  else window.location.assign(path);
 }
 
 /** Matches "/employees/:id" against a concrete path. Returns params or null. */
@@ -87,11 +51,6 @@ export function matchRoute(
   return params;
 }
 
-export function useMatchRoute(pattern: string): Record<string, string> | null {
-  const path = useRoute();
-  return useMemo(() => matchRoute(pattern, path), [pattern, path]);
-}
-
 interface LinkProps {
   href: string;
   children: ReactNode;
@@ -101,15 +60,5 @@ interface LinkProps {
 }
 
 export function Link({ href, children, className, onClick, ariaLabel }: LinkProps) {
-  const handle = useCallback(
-    (event: MouseEvent<HTMLAnchorElement>) => {
-      onClick?.(event);
-    },
-    [onClick]
-  );
-  return (
-    <a href={`#${href}`} className={className} onClick={handle} aria-label={ariaLabel}>
-      {children}
-    </a>
-  );
+  return <NextLink href={href} className={className} onClick={onClick} aria-label={ariaLabel}>{children}</NextLink>;
 }

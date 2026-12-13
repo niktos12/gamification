@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Manrope, JetBrains_Mono, Doto, Unbounded } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
+import { SITE_NAME } from "@/lib/brand";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -46,7 +47,11 @@ const unbounded = Unbounded({
 });
 
 export const metadata: Metadata = {
-  title: "Dotify — корпоративная геймификация",
+  title: {
+    default: `${SITE_NAME} — корпоративная геймификация`,
+    template: `%s · ${SITE_NAME}`,
+  },
+  applicationName: SITE_NAME,
   description:
     "Единая система мотивации и вовлечения сотрудников: биржа задач, челленджи, колесо фортуны, лидерборды, аукционы и внутренний магазин.",
   icons: { icon: "/logo.svg" },

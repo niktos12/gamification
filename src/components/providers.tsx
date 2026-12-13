@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from '@/components/ui/sonner';
+import { useAuthStore } from '@/store/auth';
+import { MotionConfig } from 'framer-motion';
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
@@ -17,6 +19,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
         },
       })
   );
+
+  useEffect(() => useAuthStore.subscribe((state, previous) => {
+    if (state.token !== previous.token) queryClient.clear();
+  }), [queryClient]);
 
   // Keep the wallet / cart indicators in sync after balance-affecting
   // mutations (api client dispatches `dotify:invalidate` events).
@@ -33,7 +39,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {children}
+      <MotionConfig reducedMotion="user">{children}</MotionConfig>
       <Toaster
         position="top-right"
         toastOptions={{

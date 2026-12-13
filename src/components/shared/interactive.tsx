@@ -2,7 +2,7 @@
 
 import { motion, useInView, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
-import type { MouseEvent, PointerEvent, ReactNode } from 'react';
+import type { MouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 /* ------------------------------------------------------------------ */
@@ -105,7 +105,7 @@ export function InteractiveCard({
   const rx = useSpring(useTransform(my, [0, 1], [max, -max]), { stiffness: 190, damping: 18 });
   const ry = useSpring(useTransform(mx, [0, 1], [-max, max]), { stiffness: 190, damping: 18 });
 
-  const onMove = (e: PointerEvent) => {
+  const onMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     const el = ref.current;
     if (!el) return;
     const r = el.getBoundingClientRect();

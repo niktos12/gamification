@@ -14,8 +14,9 @@ import {
   RotateCcw,
   Timer,
   TrendingUp,
-} from 'lucide-react';
+} from '@/components/shared/dot-icons';
 import { api } from '@/lib/api';
+import { DotRing } from '@/components/shared/dot-ring';
 import { formatTimer } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -27,8 +28,7 @@ import {
 } from '@/components/shared/ui-kit';
 import { PageContainer, PageDecor } from '@/components/shared/decor';
 
-const RADIUS = 110;
-const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+
 
 /** "2026-02-03" -> "03.02" */
 function shortDay(iso: string): string {
@@ -63,7 +63,7 @@ function Stepper({
       >
         <Minus className="h-4 w-4" />
       </Button>
-      <span className="w-10 text-center font-display text-lg font-semibold tabular-nums-tight">
+      <span className="w-10 text-center matrix-number text-lg">
         {value}
       </span>
       <Button
@@ -116,12 +116,14 @@ export default function PomodoroPage() {
       window.setTimeout(() => {
         handlingZeroRef.current = false;
       }, 600);
+      api.pomodoro.addSession(mode === 'focus' ? focusMinutes : breakMinutes, mode)
+        .then(() => {
+          queryClient.invalidateQueries({ queryKey: ['pomodoro'] });
+          queryClient.invalidateQueries({ queryKey: ['leaderboard', 'focus'] });
+        })
+        .catch(() => toast.error('Не удалось сохранить сессию в статистике'));
       if (mode === 'focus') {
-        api.pomodoro
-          .addSession(focusMinutes, 'focus')
-          .then(() => queryClient.invalidateQueries({ queryKey: ['pomodoro'] }))
-          .catch(() => undefined);
-        toast.success('Рабочая сессия завершена! Перерыв — заслуженный');
+        toast.success('Рабочая сессия завершена. Время перерыва.');
         setMode('break');
         secondsRef.current = breakMinutes * 60;
         setSecondsLeft(breakMinutes * 60);
@@ -138,7 +140,7 @@ export default function PomodoroPage() {
 
   const totalSeconds = (mode === 'focus' ? focusMinutes : breakMinutes) * 60;
   const progress = totalSeconds > 0 ? secondsLeft / totalSeconds : 0;
-  const strokeColor = mode === 'focus' ? '#ffffff' : '#a3a3a3';
+  const urgent = secondsLeft <= 60 && running;
 
   const switchMode = (next: 'focus' | 'break') => {
     if (next === mode) return;
@@ -174,42 +176,20 @@ export default function PomodoroPage() {
         <PageHeader
           title="Помодоро-таймер"
           accent="text-gradient"
-          description="Техника 25/5: глубоко работайте, вовремя отдыхайте и копите фокус-минуты."
+          description="Задайте длительность работы и перерыва."
         />
 
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
           {/* Timer */}
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, ease: [0.2, 0.8, 0.2, 1] }}
-            className="panel flex flex-col items-center gap-8 p-6 sm:p-10"
+            className="panel flex flex-col items-center gap-5 p-4 sm:gap-8 sm:p-10"
           >
-            <div className="relative h-[260px] w-[260px] sm:h-[300px] sm:w-[300px]">
-              <svg viewBox="0 0 260 260" className="h-full w-full -rotate-90">
-                <circle
-                  cx="130"
-                  cy="130"
-                  r={RADIUS}
-                  fill="none"
-                  stroke="rgba(255,255,255,0.08)"
-                  strokeWidth="10"
-                />
-                <circle
-                  cx="130"
-                  cy="130"
-                  r={RADIUS}
-                  fill="none"
-                  stroke={strokeColor}
-                  strokeWidth="10"
-                  strokeLinecap="round"
-                  strokeDasharray={CIRCUMFERENCE}
-                  strokeDashoffset={CIRCUMFERENCE * (1 - progress)}
-                  style={{
-                    transition: 'stroke-dashoffset 1s linear, stroke 0.4s ease',
-                  }}
-                />
-              </svg>
+            <div className="relative aspect-square w-full max-w-[260px] sm:max-w-[300px]">
+              <DotRing percent={progress * 100}
+                className={cn('size-full', urgent ? 'text-[#ff615f]' : mode === 'focus' ? 'text-white' : 'text-violet-300')} />
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-center">
                 <span
                   className={cn(
@@ -221,7 +201,7 @@ export default function PomodoroPage() {
                 >
                   {mode === 'focus' ? 'Рабочая сессия' : 'Перерыв'}
                 </span>
-                <span className="font-display text-5xl font-bold tabular-nums-tight sm:text-6xl">
+                <span className={cn('matrix-number text-[clamp(2rem,11vw,3.75rem)]', urgent && 'text-[#ff615f]')}>
                   {formatTimer(secondsLeft)}
                 </span>
                 <span className="text-xs text-muted-foreground sm:text-sm">
@@ -247,12 +227,12 @@ export default function PomodoroPage() {
               </Button>
             </div>
 
-            <div className="flex items-center gap-1 rounded-full border border-white/10 bg-white/5 p-1">
+            <div className="flex max-w-full items-center gap-1 rounded-full border border-white/10 bg-white/5 p-1">
               <button
                 type="button"
                 onClick={() => switchMode('focus')}
                 className={cn(
-                  'rounded-full px-4 py-1.5 text-sm font-medium transition-colors',
+                  'rounded-full px-3 py-1.5 text-xs font-medium transition-colors sm:px-4 sm:text-sm',
                   mode === 'focus'
                     ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:text-foreground'
@@ -264,7 +244,7 @@ export default function PomodoroPage() {
                 type="button"
                 onClick={() => switchMode('break')}
                 className={cn(
-                  'rounded-full px-4 py-1.5 text-sm font-medium transition-colors',
+                  'rounded-full px-3 py-1.5 text-xs font-medium transition-colors sm:px-4 sm:text-sm',
                   mode === 'break'
                     ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:text-foreground'
@@ -283,7 +263,7 @@ export default function PomodoroPage() {
             className="panel h-fit p-5 sm:p-6"
           >
             <SectionTitle>Настройки</SectionTitle>
-            <div className="mt-4 space-y-1">
+            <fieldset disabled={running} className="mt-4 space-y-1">
               <div className="flex items-center justify-between gap-4 py-2.5">
                 <div>
                   <p className="text-sm font-medium">Рабочее время</p>
@@ -311,10 +291,9 @@ export default function PomodoroPage() {
                   onChange={updateBreakMinutes}
                 />
               </div>
-            </div>
+            </fieldset>
             <p className="mt-4 text-xs text-muted-foreground">
-              Пока таймер не запущен, изменения сразу применяются к длительности
-              выбранного режима.
+              Чтобы изменить длительность, поставьте таймер на паузу.
             </p>
           </motion.div>
         </div>
@@ -393,8 +372,7 @@ export default function PomodoroPage() {
         </section>
 
         <p className="mt-8 text-sm text-muted-foreground">
-          Результаты учитываются в общей системе геймификации. Помодоро делает
-          работу динамичной, а выполнение задач — более осознанным.
+          В рейтинг попадают минуты завершённых рабочих сессий. Перерывы считаются отдельно.
         </p>
       </PageContainer>
     </div>

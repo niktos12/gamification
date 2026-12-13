@@ -1,9 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Clock, Crown, Gavel } from 'lucide-react';
+import { Clock, Crown, Gavel } from '@/components/shared/dot-icons';
 import { api } from '@/lib/api';
 import { formatCoins, formatDate, formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -61,6 +61,35 @@ function LotImage({ auction }: { auction: Auction }) {
 /* Auction card                                                        */
 /* ------------------------------------------------------------------ */
 
+// The API closes date-only lots at the start of the following UTC day.
+function AuctionDeadline({ auction }: { auction: Auction }) {
+  const qc = useQueryClient();
+  const end = Date.parse(auction.endsAt.slice(0, 10) + 'T00:00:00Z') + 86400000;
+  const [now, setNow] = useState(() => Date.now());
+  const live = auction.status === 'active' && Number.isFinite(end);
+  useEffect(() => {
+    if (!live) return;
+    const timer = setInterval(() => {
+      const time = Date.now();
+      setNow(time);
+      if (time >= end) {
+        clearInterval(timer);
+        qc.invalidateQueries({ queryKey: ['auctions'] }).then(() => qc.invalidateQueries({ queryKey: ['me'] }));
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [live, end, qc]);
+  if (!live) return <span>{formatDate(auction.endsAt)}</span>;
+  const left = Math.max(0, Math.ceil((end - now) / 1000));
+  const days = Math.floor(left / 86400);
+  const clock = [Math.floor(left / 3600) % 24, Math.floor(left / 60) % 60, left % 60]
+    .map(v => String(v).padStart(2, '0')).join(':');
+  return <time dateTime={new Date(end).toISOString()} title={new Date(end).toLocaleString('ru-RU')}
+    className={cn('inline-flex items-baseline gap-1', left < 3600 && 'text-[#ff7472]')}>
+    {days > 0 && `${days} д.`} <span className="matrix-number text-base">{clock}</span>
+  </time>;
+}
+
 function AuctionCard({ auction }: { auction: Auction }) {
   const queryClient = useQueryClient();
   const [bidOpen, setBidOpen] = useState(false);
@@ -68,12 +97,15 @@ function AuctionCard({ auction }: { auction: Auction }) {
   const [amount, setAmount] = useState('');
 
   const isActive = auction.status === 'active';
+  const userId = useAuthStore(state => state.user?.id);
+  const won = auction.status === 'finished' && auction.highestBidderId === userId;
 
   const bidMutation = useMutation({
     mutationFn: (value: number) => api.auctions.bid(auction.id, value),
     onSuccess: () => {
       toast.success('Ставка принята!');
       queryClient.invalidateQueries({ queryKey: ['auctions'] });
+      queryClient.invalidateQueries({ queryKey: ['auction', auction.id] });
       setBidOpen(false);
       setAmount('');
     },
@@ -114,11 +146,12 @@ function AuctionCard({ auction }: { auction: Auction }) {
           setDetailOpen(true);
         }
       }}
-      className="panel panel-hover cursor-pointer overflow-hidden"
+      className="panel panel-hover relative flex min-w-0 cursor-pointer flex-col overflow-hidden"
     >
       <LotImage auction={auction} />
+      {won && <span className="light-wave z-10" aria-hidden="true" />}
 
-      <div className="p-5">
+      <div className="flex flex-1 flex-col p-5 [overflow-wrap:anywhere]">
         <h3 className="font-medium">{auction.title}</h3>
         {auction.description && (
           <p className="mt-1 line-clamp-2 min-h-10 text-sm text-muted-foreground">
@@ -126,7 +159,7 @@ function AuctionCard({ auction }: { auction: Auction }) {
           </p>
         )}
 
-        <div className="mt-4 flex items-end justify-between gap-3">
+        <div className="mt-auto flex flex-wrap items-end justify-between gap-3 pt-4">
           <div>
             <p className="text-xs text-muted-foreground">Текущая ставка</p>
             <CoinAmount
@@ -145,7 +178,7 @@ function AuctionCard({ auction }: { auction: Auction }) {
 
         <div className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
           <Clock className="h-3.5 w-3.5" />
-          До {formatDate(auction.endsAt)}
+          <AuctionDeadline auction={auction} />
         </div>
 
         <div className="mt-4">
@@ -161,7 +194,7 @@ function AuctionCard({ auction }: { auction: Auction }) {
             </Button>
           ) : (
             <Button variant="secondary" className="w-full" disabled>
-              Торги завершены
+              {won ? 'Вы выиграли' : 'Торги завершены'}
             </Button>
           )}
         </div>
@@ -183,7 +216,7 @@ function AuctionCard({ auction }: { auction: Auction }) {
           <DialogHeader>
             <DialogTitle>Сделать ставку</DialogTitle>
             <DialogDescription>
-              Лот «{auction.title}». Ставки списываются коинами с баланса.
+              Лот «{auction.title}». Коины списываются у победителя после окончания торгов.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
@@ -254,7 +287,7 @@ function AuctionCard({ auction }: { auction: Auction }) {
             )}
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-muted-foreground">
               <Clock className="h-3.5 w-3.5" />
-              До {formatDate(auction.endsAt)}
+              <AuctionDeadline auction={auction} />
             </span>
           </div>
 
@@ -353,7 +386,7 @@ export default function AuctionsPage(props: { params?: Record<string, string> })
         <PageHeader
           title="Аукционы"
           backHref="/room"
-          description="Внутренние торги за товары из корпоративного магазина. Администратор выставляет лоты, сотрудники делают ставки коинами."
+          description="Побеждает участник с самой высокой ставкой."
           actions={
             isAdmin ? <Button onClick={() => setCreateOpen(true)}>Создать лот</Button> : undefined
           }

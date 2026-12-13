@@ -19,10 +19,10 @@ import {
   TrendingUp,
   Trophy,
   Wallet,
-} from 'lucide-react';
+} from '@/components/shared/dot-icons';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
-import { formatDate, formatDateTime } from '@/lib/format';
+import { formatDate, formatDateTime, ORDER_STATUS } from '@/lib/format';
 import type { Transaction, User } from '@/lib/types';
 import {
   CoinAmount,
@@ -33,6 +33,7 @@ import {
 } from '@/components/shared/ui-kit';
 import { PageContainer, PageDecor } from '@/components/shared/decor';
 import { useAuthStore } from '@/store/auth';
+import { AvatarPicker } from '@/components/shared/matrix-avatar';
 import { cn } from '@/lib/utils';
 
 /* ------------------------------------------------------------------ */
@@ -69,7 +70,7 @@ function TransactionRow({ tx }: { tx: Transaction }) {
   const positive = tx.amount >= 0;
   const Icon = TX_ICONS[tx.type] ?? Wallet;
   return (
-    <div className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.03]">
+    <div className="flex items-center gap-2 px-3 py-3 transition-colors sm:gap-3 sm:px-4 hover:bg-white/[0.03]">
       <span
         className={cn(
           'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border',
@@ -79,7 +80,7 @@ function TransactionRow({ tx }: { tx: Transaction }) {
         <Icon className="h-4 w-4" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">{tx.description || TX_LABELS[tx.type] || tx.type}</p>
+        <p className="text-sm font-medium [overflow-wrap:anywhere]">{tx.description || TX_LABELS[tx.type] || tx.type}</p>
         <p className="text-xs text-muted-foreground">
           {TX_LABELS[tx.type] ?? tx.type} · {formatDateTime(tx.createdAt)}
         </p>
@@ -103,7 +104,9 @@ function ProfileForm({
   initial: User;
   onSaved: (user: User) => void;
 }) {
-  const [form, setForm] = useState({
+  const profile = useQuery({ queryKey: ['user', initial.id], queryFn: () => api.users.get(initial.id) });
+  const defaults = {
+    avatarStyle: initial.avatarStyle ?? '',
     firstName: initial.firstName ?? '',
     lastName: initial.lastName ?? '',
     position: initial.position ?? '',
@@ -111,10 +114,17 @@ function ProfileForm({
     birthDate: (initial.birthDate ?? '').slice(0, 10),
     telegram: (initial.telegram ?? '').replace(/^@+/, ''),
     bio: initial.bio ?? '',
-  });
+  };
+  const [form, setForm] = useState(defaults);
 
   const mutation = useMutation({
-    mutationFn: () => api.auth.updateMe(form),
+    mutationFn: () => {
+      const changes: Partial<User> = {};
+      for (const key of Object.keys(form) as Array<keyof typeof form>) {
+        if (form[key] !== defaults[key]) changes[key] = form[key];
+      }
+      return api.auth.updateMe(changes);
+    },
     onSuccess: (data) => {
       onSaved(data.user);
       toast.success('Профиль обновлён');
@@ -127,18 +137,20 @@ function ProfileForm({
 
   return (
     <div className="panel p-5 sm:p-6">
-      <h3 className="font-display text-lg font-semibold">Изменить информацию</h3>
+      <h3 className="font-display text-lg font-semibold">Данные профиля</h3>
       <p className="mt-1 text-sm text-muted-foreground">
-        Личные данные видны вам и администраторам платформы.
+        Должность, описание и Telegram видны в профиле сотрудника.
       </p>
 
       <form
-        className="mt-5 grid gap-4 sm:grid-cols-2"
+        className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 [&_input]:min-w-0 [&_label]:grid-cols-1"
         onSubmit={(e) => {
           e.preventDefault();
           mutation.mutate();
         }}
       >
+        {!initial.avatarUrl && <AvatarPicker user={initial} value={form.avatarStyle}
+          badges={profile.data?.badges.length ?? 0} change={set('avatarStyle')} />}
         <label className="grid gap-1.5 text-sm">
           <span className="text-muted-foreground">Имя</span>
           <input
@@ -232,6 +244,49 @@ function ProfileForm({
 /* Page                                                                */
 /* ------------------------------------------------------------------ */
 
+function OrderHistory() {
+  const { data, isPending, isError, refetch } = useQuery({
+    queryKey: ['orders'],
+    queryFn: api.orders.my,
+    refetchOnMount: 'always',
+  });
+  return (
+    <section className="panel mt-6 p-5 sm:p-6">
+      <h2 className="mb-3 flex items-center gap-2 font-display text-lg font-semibold">
+        <ShoppingBag size={18} /> Мои заказы
+      </h2>
+      {isPending && <p role="status">Загрузка заказов…</p>}
+      {isError && <p role="status">Ошибка загрузки. <button className="underline" onClick={() => refetch()}>Повторить</button></p>}
+      {data?.orders.length === 0 && <p className="text-sm text-muted-foreground">Заказов пока нет.</p>}
+      <div className="max-h-96 divide-y divide-white/10 overflow-auto" data-lenis-prevent>
+        {data?.orders.map(order => (
+          <details key={order.id} className="py-3 text-sm">
+            <summary className="cursor-pointer rounded-md hover:text-violet-200">
+              <span className="inline-flex w-[calc(100%-1.5rem)] flex-wrap items-center gap-x-4 gap-y-2 align-middle">
+                <strong>№{order.id}</strong>
+                <span className="text-muted-foreground">{formatDateTime(order.createdAt)}</span>
+                <span className="rounded-full bg-white/10 px-3 py-1 text-xs">
+                  {ORDER_STATUS.find(status => status.value === order.status)?.label ?? order.status}
+                </span>
+                <CoinAmount value={order.total} className="ml-auto text-amber-300" />
+              </span>
+            </summary>
+            <ul className="mt-3 space-y-2 rounded-xl bg-white/5 p-4">
+              {order.items?.map((item, index) => (
+                <li key={index} className="flex items-center justify-between gap-3">
+                  <span>{item.title} × {item.quantity}</span>
+                  <CoinAmount value={item.price * item.quantity} />
+                </li>
+              ))}
+            </ul>
+            {order.comment && <p className="mt-2 break-words text-muted-foreground">{order.comment}</p>}
+          </details>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export default function CabinetPage(props: { params?: Record<string, string> }) {
   const storeUser = useAuthStore((s) => s.user);
   const setUser = useAuthStore((s) => s.setUser);
@@ -240,7 +295,7 @@ export default function CabinetPage(props: { params?: Record<string, string> }) 
 
   const meQuery = useQuery({ queryKey: ['me'], queryFn: api.auth.me });
   const txQuery = useQuery({ queryKey: ['transactions'], queryFn: api.transactions.my });
-  const settingsQuery = useQuery({ queryKey: ['settings'], queryFn: api.settings.get });
+
 
   const meUser = meQuery.data?.user ?? storeUser;
   const transactions = useMemo(() => txQuery.data?.transactions ?? [], [txQuery.data]);
@@ -274,8 +329,6 @@ export default function CabinetPage(props: { params?: Record<string, string> }) 
     );
   }
 
-  const botName = settingsQuery.data?.settings?.telegramBot || '@dotify_bot';
-
   return (
     <div className="relative py-8 sm:py-12">
       <PageDecor variant="mesh" />
@@ -283,15 +336,10 @@ export default function CabinetPage(props: { params?: Record<string, string> }) 
         <PageHeader
           title="Личный кабинет"
           backHref="/"
-          description="Баланс, история начислений и настройки профиля — всё под рукой."
-          actions={
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2">
-              <CoinAmount value={meUser.balance} className="font-display text-base font-bold text-amber-300" />
-            </span>
-          }
+          description="Баланс, заказы и настройки профиля."
         />
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-4 lg:grid-cols-4">
           <StatCard
             icon={<Wallet className="h-4 w-4" />}
             label="Текущий баланс"
@@ -306,9 +354,9 @@ export default function CabinetPage(props: { params?: Record<string, string> }) 
           />
           <StatCard
             icon={<PiggyBank className="h-4 w-4" />}
-            label="За текущий месяц"
+            label="Начислено"
             value={<CoinAmount value={monthEarned} />}
-            hint="Начисления с 1 числа"
+            hint="С начала месяца"
           />
           <StatCard
             icon={<CalendarDays className="h-4 w-4" />}
@@ -318,19 +366,21 @@ export default function CabinetPage(props: { params?: Record<string, string> }) 
           />
         </div>
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-5">
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-5">
           <motion.div
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, ease: [0.2, 0.8, 0.2, 1] }}
-            className="lg:col-span-3"
+            className="min-w-0 lg:col-span-3"
           >
             <ProfileForm
               key={`${meUser.id}-${meUser.bio.length}-${meUser.telegram}`}
               initial={meUser}
               onSaved={(user) => {
                 setUser(user);
-                queryClient.invalidateQueries({ queryKey: ['me'] });
+                for (const key of ['me', 'user', 'users', 'leaderboard', 'challenge', 'admin']) {
+                  queryClient.invalidateQueries({ queryKey: [key] });
+                }
               }}
             />
           </motion.div>
@@ -339,14 +389,14 @@ export default function CabinetPage(props: { params?: Record<string, string> }) 
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, delay: 0.1, ease: [0.2, 0.8, 0.2, 1] }}
-            className="lg:col-span-2"
+            className="min-w-0 lg:col-span-2"
           >
             <div className="panel p-5 sm:p-6">
               <div className="flex items-center justify-between gap-3">
-                <h3 className="font-display text-lg font-semibold">История начислений</h3>
+                <h3 className="font-display text-lg font-semibold">История операций</h3>
               </div>
 
-              <div className="mt-3 flex gap-2" role="tablist" aria-label="Фильтр истории">
+              <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Фильтр истории">
                 {(
                   [
                     { key: 'all', label: 'Все', icon: null },
@@ -362,13 +412,13 @@ export default function CabinetPage(props: { params?: Record<string, string> }) 
                       aria-selected={active}
                       onClick={() => setTxFilter(chip.key)}
                       className={cn(
-                        'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors',
+                        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium transition-colors',
                         active
                           ? 'bg-primary text-primary-foreground'
                           : 'border border-white/10 text-muted-foreground hover:text-foreground'
                       )}
                     >
-                      {chip.icon && <chip.icon className="h-3.5 w-3.5" />}
+                      {chip.icon && <chip.icon className="hidden size-3.5 sm:block" />}
                       {chip.label}
                     </button>
                   );
@@ -393,6 +443,8 @@ export default function CabinetPage(props: { params?: Record<string, string> }) 
           </motion.div>
         </div>
 
+        <OrderHistory />
+
         <motion.div
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
@@ -400,14 +452,14 @@ export default function CabinetPage(props: { params?: Record<string, string> }) 
           className="mt-6"
         >
           {meUser.telegram ? (
-            <div className="panel flex items-center gap-4 p-5">
+            <div className="panel flex items-center gap-4 p-5 [overflow-wrap:anywhere]">
               <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-400/10 text-emerald-300">
                 <Send className="h-5 w-5" />
               </span>
               <div>
-                <p className="text-sm font-medium">Telegram подключён</p>
+                <p className="text-sm font-medium">Telegram в профиле</p>
                 <p className="text-sm text-muted-foreground">
-                  @{meUser.telegram.replace(/^@+/, '')} — уведомления о наградах будут приходить сюда
+                  @{meUser.telegram.replace(/^@+/, '')}
                 </p>
               </div>
             </div>
@@ -418,9 +470,9 @@ export default function CabinetPage(props: { params?: Record<string, string> }) 
                   <Send className="h-5 w-5" />
                 </span>
                 <div>
-                  <p className="text-sm font-medium">Подключите Telegram</p>
+                  <p className="text-sm font-medium">Добавьте контакт Telegram</p>
                   <p className="text-sm text-muted-foreground">
-                    Бот {botName} пришлёт уведомление, как только вы получите награду или кэшбек
+                    Укажите имя пользователя, чтобы коллеги могли найти вас в Telegram.
                   </p>
                 </div>
               </div>

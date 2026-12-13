@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion, useScroll } from 'framer-motion';
 import {
@@ -13,44 +13,46 @@ import {
   Store,
   Users,
   Wallet,
-} from 'lucide-react';
+} from '@/components/shared/dot-icons';
 import { Avatar, CoinAmount } from '@/components/shared/ui-kit';
 import { api } from '@/lib/api';
 import { Link, matchRoute, navigate, RouterProvider, useRoute } from '@/lib/router';
 import { useAuthStore } from '@/store/auth';
+import { SITE_NAME } from '@/lib/brand';
 import { cn } from '@/lib/utils';
 
+import dynamic from 'next/dynamic';
+
 import LandingPage from '@/components/pages/landing';
-import AuthPage from '@/components/pages/auth';
-import CabinetPage from '@/components/pages/cabinet';
-import RoomPage from '@/components/pages/room';
-import TasksPage from '@/components/pages/tasks';
-import ChallengesPage from '@/components/pages/challenges';
-import WheelPage from '@/components/pages/wheel';
-import LeaderboardsPage from '@/components/pages/leaderboards';
-import SurveysPage from '@/components/pages/surveys';
-import AuctionsPage from '@/components/pages/auctions';
-import PomodoroPage from '@/components/pages/pomodoro';
-import QuestPage from '@/components/pages/quest';
-import EmployeesPage from '@/components/pages/employees';
-import PublicProfilePage from '@/components/pages/public-profile';
-import CatalogPage from '@/components/pages/catalog';
-import CartPage from '@/components/pages/cart';
-import AdminPage from '@/components/pages/admin';
+const AuthPage = dynamic(() => import('@/components/pages/auth'), { loading: () => <div role="status" className="p-12 text-center text-muted-foreground">Загрузка раздела…</div> });
+const CabinetPage = dynamic(() => import('@/components/pages/cabinet'), { loading: () => <div role="status" className="p-12 text-center text-muted-foreground">Загрузка раздела…</div> });
+const RoomPage = dynamic(() => import('@/components/pages/room'), { loading: () => <div role="status" className="p-12 text-center text-muted-foreground">Загрузка раздела…</div> });
+const TasksPage = dynamic(() => import('@/components/pages/tasks'), { loading: () => <div role="status" className="p-12 text-center text-muted-foreground">Загрузка раздела…</div> });
+const ChallengesPage = dynamic(() => import('@/components/pages/challenges'), { loading: () => <div role="status" className="p-12 text-center text-muted-foreground">Загрузка раздела…</div> });
+const WheelPage = dynamic(() => import('@/components/pages/wheel'), { loading: () => <div role="status" className="p-12 text-center text-muted-foreground">Загрузка раздела…</div> });
+const LeaderboardsPage = dynamic(() => import('@/components/pages/leaderboards'), { loading: () => <div role="status" className="p-12 text-center text-muted-foreground">Загрузка раздела…</div> });
+const SurveysPage = dynamic(() => import('@/components/pages/surveys'), { loading: () => <div role="status" className="p-12 text-center text-muted-foreground">Загрузка раздела…</div> });
+const AuctionsPage = dynamic(() => import('@/components/pages/auctions'), { loading: () => <div role="status" className="p-12 text-center text-muted-foreground">Загрузка раздела…</div> });
+const PomodoroPage = dynamic(() => import('@/components/pages/pomodoro'), { loading: () => <div role="status" className="p-12 text-center text-muted-foreground">Загрузка раздела…</div> });
+const QuestPage = dynamic(() => import('@/components/pages/quest'), { loading: () => <div role="status" className="p-12 text-center text-muted-foreground">Загрузка раздела…</div> });
+const EmployeesPage = dynamic(() => import('@/components/pages/employees'), { loading: () => <div role="status" className="p-12 text-center text-muted-foreground">Загрузка раздела…</div> });
+const PublicProfilePage = dynamic(() => import('@/components/pages/public-profile'), { loading: () => <div role="status" className="p-12 text-center text-muted-foreground">Загрузка раздела…</div> });
+const CatalogPage = dynamic(() => import('@/components/pages/catalog'), { loading: () => <div role="status" className="p-12 text-center text-muted-foreground">Загрузка раздела…</div> });
+const CartPage = dynamic(() => import('@/components/pages/cart'), { loading: () => <div role="status" className="p-12 text-center text-muted-foreground">Загрузка раздела…</div> });
+const AdminPage = dynamic(() => import('@/components/pages/admin'), { loading: () => <div role="status" className="p-12 text-center text-muted-foreground">Загрузка раздела…</div> });
 
 /* ------------------------------------------------------------------ */
 /* Logo                                                                */
 /* ------------------------------------------------------------------ */
 
-export function LogoMark({ className }: { className?: string }) {
+export function LogoMark({ className, signal = 0 }: { className?: string; signal?: number }) {
   return (
     <span className={cn('group inline-flex items-center gap-2.5', className)}>
       <span
         className="relative flex h-8 w-8 items-center justify-center rounded-[10px] border border-white/12 bg-white/[0.04] backdrop-blur-md"
         aria-hidden="true"
       >
-        {/* Дот-матричный знак: три белых точки + одна красная «LED». */}
-        <span className="grid grid-cols-2 gap-[3px]">
+        <span key={signal} className={cn("grid grid-cols-2 gap-[3px]", signal > 0 && 'logo-signal')}>
           <span className="h-[5px] w-[5px] rounded-full bg-white/90 transition-transform duration-300 group-hover:scale-125" />
           <span className="h-[5px] w-[5px] rounded-full bg-white/90 transition-transform duration-300 group-hover:scale-125" />
           <span className="h-[5px] w-[5px] rounded-full bg-white/90 transition-transform duration-300 group-hover:scale-125" />
@@ -58,7 +60,7 @@ export function LogoMark({ className }: { className?: string }) {
         </span>
       </span>
       <span className="font-dot text-[17px] font-black lowercase tracking-[0.12em] text-white/95">
-        dotify<span className="text-[#a855f7]">®</span>
+        {SITE_NAME}<span className="text-[#a855f7]">®</span>
       </span>
     </span>
   );
@@ -124,6 +126,21 @@ export function Header() {
   });
 
   const meUser = meQuery.data?.user ?? user;
+  const previous = useRef(meUser);
+  const [signal, setSignal] = useState(0);
+  useEffect(() => {
+    const last = previous.current;
+    previous.current = meUser;
+    if (last && meUser && last.id === meUser.id && meUser.totalEarned > last.totalEarned) {
+      const frame = requestAnimationFrame(() => setSignal(n => n + 1));
+      return () => cancelAnimationFrame(frame);
+    }
+  }, [meUser]);
+  useEffect(() => {
+    const flash = () => setSignal(n => n + 1);
+    window.addEventListener('gametify:task', flash);
+    return () => window.removeEventListener('gametify:task', flash);
+  }, []);
   const cartCount = (cartQuery.data?.items ?? []).reduce((acc, item) => acc + item.quantity, 0);
 
   useEffect(() => {
@@ -141,18 +158,18 @@ export function Header() {
           : 'border-b border-transparent bg-transparent'
       )}
     >
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
         <Link
           href="/"
           ariaLabel="На главную"
           className="group shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/60"
         >
-          <LogoMark />
+          <LogoMark signal={signal} />
         </Link>
 
         {/* Центрированная типографическая навигация (desktop) */}
         <nav
-          className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-8 lg:flex"
+          className="hidden items-center gap-5 lg:flex xl:absolute xl:left-1/2 xl:-translate-x-1/2 xl:gap-8"
           aria-label="Основная навигация"
         >
           {NAV.map((item) => {
@@ -179,21 +196,22 @@ export function Header() {
           })}
         </nav>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-1 min-[360px]:gap-2 sm:gap-3">
           {token && meUser && (
             <>
               <Link
                 href="/cabinet"
-                className="hidden items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 text-sm transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/60 sm:inline-flex"
+                className="relative hidden items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 text-sm transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/60 sm:inline-flex"
               >
-                <CoinAmount value={meUser.balance} iconClassName="h-3.5 w-3.5" />
+                {signal > 0 && <span key={signal} className="light-wave" aria-hidden="true" />}
+                <CoinAmount value={meUser.balance} iconClassName="size-4" />
               </Link>
               <Link
                 href="/cart"
                 className="relative inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/60"
                 ariaLabel="Корзина"
               >
-                <ShoppingBag className="h-4 w-4" />
+                <ShoppingBag className="size-5" />
                 {cartCount > 0 && (
                   <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#a855f7] px-1 text-[10px] font-bold text-white shadow-[0_0_10px_rgba(168,85,247,0.7)]">
                     {cartCount}
@@ -207,11 +225,11 @@ export function Header() {
             <DropdownMenuPortal
               trigger={
                 <button
-                  className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 p-1.5 pr-3 transition-colors hover:border-white/20 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/60"
+                  className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 p-1.5 transition-colors sm:pr-3 hover:border-white/20 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/60"
                   aria-label="Меню пользователя"
                 >
                   <Avatar user={meUser} size={26} />
-                  <span className="hidden max-w-28 truncate text-sm sm:block">
+                  <span className="hidden max-w-28 truncate text-sm sm:block lg:max-w-20 xl:max-w-24">
                     {meUser.firstName}
                   </span>
                 </button>
@@ -243,7 +261,7 @@ export function Header() {
             aria-label="Открыть меню"
             aria-expanded={menuOpen}
           >
-            <Menu className="h-4 w-4" />
+            <Menu className="size-5" />
           </button>
         </div>
 
@@ -356,29 +374,32 @@ function DropdownMenuPortal({
 /* ------------------------------------------------------------------ */
 
 export function Footer() {
+  const { data } = useQuery({ queryKey: ['settings'], queryFn: api.settings.get });
+  const settings = data?.settings;
+  const handle = settings?.supportTelegram?.trim().replace(/^(?:https:\/\/t\.me\/|@)/i, '').replace(/\/$/, '');
+  const email = settings?.supportEmail?.trim();
   return (
     <footer className="mt-auto border-t border-white/[0.06] bg-black/60">
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
-        <div className="flex flex-col items-center justify-between gap-4 py-7 text-sm text-muted-foreground sm:flex-row">
+        <div className="flex flex-col items-center justify-between gap-5 py-7 text-sm text-muted-foreground lg:flex-row">
           <div className="flex items-center gap-4">
             <LogoMark />
-            <span className="hidden sm:block">Играй. Выполняй. Получай награды.</span>
+            <span className="hidden max-w-52 text-pretty [overflow-wrap:anywhere] sm:block">{settings?.siteTagline || 'Платформа для сотрудников'}</span>
           </div>
           <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2" aria-label="Навигация в подвале">
             <Link href="/room" className="transition-colors hover:text-white">Игровая комната</Link>
             <Link href="/catalog" className="transition-colors hover:text-white">Каталог</Link>
             <Link href="/cabinet" className="transition-colors hover:text-white">Кабинет</Link>
           </nav>
-          <span>© 2025 Dotify. Внутренняя платформа компании.</span>
+          <div className="flex flex-col items-center gap-1 text-xs lg:items-end">
+            {email && /^[^\s@?]+@[^\s@?]+\.[^\s@?]+$/.test(email) && (
+              <a className="hover:text-white" href={`mailto:${email}`} title={email}>Поддержка по почте</a>
+            )}
+            {handle && /^[a-z0-9_]{5,32}$/i.test(handle) && <a className="hover:text-white" href={`https://t.me/${handle}`}>Поддержка в Telegram</a>}
+            <span>© {new Date().getFullYear()} {settings?.siteName || SITE_NAME}</span>
+          </div>
         </div>
-        <div className="flex items-center justify-between gap-3 border-t border-white/[0.06] py-3.5 font-mono text-[10px] uppercase tracking-[0.22em] text-neutral-500">
-          <span className="hidden sm:block">DOTIFY OS — v2.5</span>
-          <span className="inline-flex items-center gap-2">
-            <span className="rec-dot" aria-hidden="true" />
-            ALL SYSTEMS OPERATIONAL
-          </span>
-          <span className="hidden md:block">55.75°N / 37.61°E</span>
-        </div>
+
       </div>
     </footer>
   );
@@ -518,6 +539,7 @@ const emptySubscribe = () => () => {};
 
 export function AppShell() {
   // Hydration-safe gate: false on the server, true on the client.
+  const path = useRoute();
   const mounted = useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -526,7 +548,7 @@ export function AppShell() {
 
   return (
     <RouterProvider>
-      {!mounted ? (
+      {!mounted && path !== '/' ? (
         <Splash />
       ) : (
         <div className="flex min-h-screen flex-col">

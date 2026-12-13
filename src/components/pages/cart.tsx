@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
@@ -13,7 +13,7 @@ import {
   Plus,
   ShoppingBag,
   Trash2,
-} from 'lucide-react';
+} from '@/components/shared/dot-icons';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/store/auth';
 import { navigate } from '@/lib/router';
@@ -49,7 +49,7 @@ function CartThumb({ src, alt }: { src: string; alt: string }) {
   const [error, setError] = useState(false);
 
   return (
-    <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-white/5">
+    <div className="size-12 shrink-0 sm:size-16 overflow-hidden rounded-xl bg-white/5">
       {!src || error ? (
         <div className="flex h-full w-full items-center justify-center">
           <Package2 className="h-5 w-5 text-muted-foreground/70" />
@@ -74,7 +74,7 @@ export default function CartPage() {
   const [successOpen, setSuccessOpen] = useState(false);
   const [checkoutResult, setCheckoutResult] = useState<CheckoutResult | null>(null);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['cart'],
     queryFn: api.cart.get,
   });
@@ -84,11 +84,17 @@ export default function CartPage() {
   const balance = user?.balance ?? 0;
   const notEnough = balance < total;
 
+  const refreshAfterError = (error: Error) => {
+    toast.error(error.message);
+    queryClient.invalidateQueries({ queryKey: ['cart'] });
+    queryClient.invalidateQueries({ queryKey: ['me'] });
+  };
+
   const updateMutation = useMutation({
     mutationFn: ({ itemId, quantity }: { itemId: number; quantity: number }) =>
       api.cart.update(itemId, quantity),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['cart'] }),
-    onError: (error: Error) => toast.error(error.message),
+    onError: refreshAfterError,
   });
 
   const removeMutation = useMutation({
@@ -97,27 +103,35 @@ export default function CartPage() {
       toast.success('Товар удалён из корзины');
       queryClient.invalidateQueries({ queryKey: ['cart'] });
     },
-    onError: (error: Error) => toast.error(error.message),
+    onError: refreshAfterError,
   });
 
+  const attempt = useRef<{ cart: string; key: string } | null>(null);
   const checkoutMutation = useMutation({
-    mutationFn: () => api.orders.checkout(comment || undefined),
+    mutationFn: () => {
+      const cart = JSON.stringify([user?.id, comment, items.map(i => [i.id, i.quantity, i.product.price])]);
+      if (attempt.current?.cart !== cart) attempt.current = { cart, key: crypto.randomUUID() };
+      return api.orders.checkout(comment, attempt.current.key);
+    },
     onSuccess: (result) => {
+      attempt.current = null;
       setCheckoutResult(result);
       setSuccessOpen(true);
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['product'] });
+      queryClient.invalidateQueries({ queryKey: ['reward-showcase'] });
+      queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'orders'] });
       queryClient.invalidateQueries({ queryKey: ['cart'] });
       queryClient.invalidateQueries({ queryKey: ['me'] });
       queryClient.invalidateQueries({ queryKey: ['orders'] });
     },
-    onError: (error: Error) => toast.error(error.message),
+    onError: refreshAfterError,
   });
 
   const handleSuccessConfirm = () => {
-    queryClient.invalidateQueries({ queryKey: ['cart'] });
-    queryClient.invalidateQueries({ queryKey: ['me'] });
-    queryClient.invalidateQueries({ queryKey: ['orders'] });
     setSuccessOpen(false);
-    navigate('/catalog');
+    navigate('/cabinet');
   };
 
   return (
@@ -127,13 +141,18 @@ export default function CartPage() {
         <PageHeader
           title="Корзина"
           backHref="/catalog"
-          description="Страница оформления заказа из каталога. Подсчёт общей суммы происходит автоматически."
+          description="Проверьте состав заказа и количество наград."
         />
 
         {isLoading ? (
           <LoadingBlock />
+        ) : isError ? (
+          <EmptyState
+            title="Не удалось загрузить корзину"
+            action={<Button onClick={() => refetch()}>Повторить</Button>}
+          />
         ) : (
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             {/* Items */}
             <div className="lg:col-span-2">
               {items.length === 0 ? (
@@ -150,11 +169,16 @@ export default function CartPage() {
               ) : (
                 <div className="panel divide-y divide-white/5 overflow-hidden">
                   {items.map((item) => (
-                    <div key={item.id} className="flex items-center gap-4 p-4">
+                    <div key={item.id} className="flex items-center gap-2 p-3 sm:gap-4 sm:p-4">
                       <CartThumb src={item.product.imageUrl} alt={item.product.title} />
 
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-medium">{item.product.title}</p>
+                        <p className="font-medium [overflow-wrap:anywhere]">{item.product.title}</p>
+                        {item.quantity > item.product.stock && (
+                          <p className="text-sm text-amber-300">
+                            {item.product.stock ? `Осталось ${item.product.stock} шт. Уменьшите количество.` : 'Товар закончился. Удалите его из корзины.'}
+                          </p>
+                        )}
                         <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
                           <CoinAmount
                             value={item.product.price}
@@ -162,17 +186,17 @@ export default function CartPage() {
                           />
                           <span>за шт.</span>
                         </div>
-                        <div className="mt-2 flex w-fit items-center gap-2 rounded-full border border-white/10 px-2 py-1">
+                        <div className="mt-2 flex w-fit items-center gap-1 rounded-full border border-white/10 px-1 py-1 sm:gap-2 sm:px-2">
                           <Button
                             type="button"
                             variant="ghost"
                             size="sm"
                             className="h-7 w-7 rounded-full p-0"
-                            disabled={item.quantity <= 1 || updateMutation.isPending}
+                            disabled={item.product.stock === 0 || item.quantity <= 1 || updateMutation.isPending}
                             onClick={() =>
                               updateMutation.mutate({
                                 itemId: item.id,
-                                quantity: item.quantity - 1,
+                                quantity: Math.min(item.product.stock, item.quantity - 1),
                               })
                             }
                             aria-label="Уменьшить количество"
@@ -187,7 +211,7 @@ export default function CartPage() {
                             variant="ghost"
                             size="sm"
                             className="h-7 w-7 rounded-full p-0"
-                            disabled={updateMutation.isPending}
+                            disabled={item.quantity >= Math.min(99, item.product.stock) || updateMutation.isPending}
                             onClick={() =>
                               updateMutation.mutate({
                                 itemId: item.id,
@@ -227,7 +251,7 @@ export default function CartPage() {
 
             {/* Summary */}
             <div className="panel h-fit p-6 lg:sticky lg:top-24">
-              <SectionTitle>Описание заказа</SectionTitle>
+              <SectionTitle>Ваш заказ</SectionTitle>
 
               <div className="mt-5 space-y-4">
                 <div className="flex items-center justify-between gap-3 text-sm">
@@ -281,7 +305,10 @@ export default function CartPage() {
                 className="mt-5 w-full"
                 disabled={
                   notEnough ||
+                  items.some(item => item.quantity > item.product.stock) ||
                   items.length === 0 ||
+                  updateMutation.isPending ||
+                  removeMutation.isPending ||
                   checkoutMutation.isPending
                 }
                 title={notEnough ? 'Недостаточно коинов' : undefined}
@@ -310,7 +337,7 @@ export default function CartPage() {
               Заказ №{checkoutResult?.order.id ?? ''} оформлен!
             </DialogTitle>
             <DialogDescription>
-              Заказ передан в обработку, результаты — в истории заказов.
+              Статус можно посмотреть в личном кабинете.
             </DialogDescription>
 
             <div className="w-full space-y-3 rounded-xl border border-white/10 bg-white/5 p-4 text-sm">
@@ -339,11 +366,11 @@ export default function CartPage() {
                 value={checkoutResult?.cashback ?? 0}
                 iconClassName="h-3.5 w-3.5"
               />
-              коинов кэшбека вернётся на баланс
+              коинов кэшбека уже на балансе
             </span>
 
             <Button className="w-full" onClick={handleSuccessConfirm}>
-              Отлично
+              В личный кабинет
             </Button>
           </div>
         </DialogContent>

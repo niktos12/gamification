@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
-import { Calendar, ClipboardList, Info, Plus, Search } from 'lucide-react';
+import { Calendar, ClipboardList, Plus, Search } from '@/components/shared/dot-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
@@ -87,6 +87,7 @@ export default function TasksPage(props: { params?: Record<string, string> }) {
   const submitMutation = useMutation({
     mutationFn: (id: number) => api.tasks.submit(id),
     onSuccess: () => {
+      window.dispatchEvent(new Event('gametify:task'));
       toast.success('Задача отправлена на проверку');
       invalidateTasks();
     },
@@ -212,7 +213,7 @@ export default function TasksPage(props: { params?: Record<string, string> }) {
         <PageHeader
           title="Биржа задач"
           backHref="/room"
-          description="Публичные задачи видны всем, личные — назначаются конкретному сотруднику. Выполняйте и получайте коины."
+          description="Коины начисляются после проверки задачи администратором."
           actions={
             isAdmin ? (
               <Button
@@ -227,33 +228,17 @@ export default function TasksPage(props: { params?: Record<string, string> }) {
           }
         />
 
-        {/* Info strip */}
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
-          className="panel flex items-start gap-3 p-4"
-        >
-          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white">
-            <Info className="h-4 w-4" />
-          </span>
-          <p className="text-sm text-muted-foreground">
-            Берите задачи, выполняйте и отправляйте на проверку — коины начисляются после одобрения
-            администратором.
-          </p>
-        </motion.div>
-
         {/* Controls */}
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <Tabs value={tab} onValueChange={setTab} className="w-full sm:w-auto">
-            <TabsList className="w-full sm:w-auto">
-              <TabsTrigger value="all">Все задачи</TabsTrigger>
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <Tabs value={tab} onValueChange={setTab} className="w-full md:w-auto">
+            <TabsList className="w-full max-sm:[&>button]:px-1 max-sm:[&>button]:text-xs md:w-auto">
+              <TabsTrigger value="all">Все</TabsTrigger>
               <TabsTrigger value="public">Общие</TabsTrigger>
               <TabsTrigger value="mine">Мои</TabsTrigger>
               <TabsTrigger value="personal">Личные</TabsTrigger>
             </TabsList>
           </Tabs>
-          <div className="relative w-full sm:w-72">
+          <div className="relative w-full md:w-72">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={search}
@@ -275,14 +260,14 @@ export default function TasksPage(props: { params?: Record<string, string> }) {
               description="Попробуйте изменить фильтры или поисковый запрос"
             />
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {filtered.map((t, i) => (
                 <motion.div
                   key={t.id}
                   initial={{ opacity: 0, y: 16 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.35, delay: Math.min(i * 0.04, 0.3), ease: [0.2, 0.8, 0.2, 1] }}
-                  className="panel panel-hover flex cursor-pointer flex-col p-5"
+                  className="panel panel-hover flex min-w-0 cursor-pointer flex-col p-5 [overflow-wrap:anywhere]"
                   onClick={() => setSelected(t)}
                 >
                   <div className="flex flex-wrap items-center gap-2">
@@ -304,7 +289,7 @@ export default function TasksPage(props: { params?: Record<string, string> }) {
                   <h3 className="mt-3 text-lg font-medium leading-snug">{t.title}</h3>
                   <p className="mt-1 line-clamp-3 text-sm text-muted-foreground">{t.description}</p>
 
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4">
                     <CoinAmount value={t.reward} className="text-lg text-amber-300" iconClassName="h-5 w-5" />
                     {t.deadline && (
                       <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -315,7 +300,7 @@ export default function TasksPage(props: { params?: Record<string, string> }) {
                   </div>
 
                   <div
-                    className="mt-4 border-t border-white/5 pt-4"
+                    className="mt-4 flex min-h-13 flex-col justify-center border-t border-white/5 pt-4"
                     onClick={(e) => e.stopPropagation()}
                   >
                     {footer(t)}

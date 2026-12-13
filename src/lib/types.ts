@@ -9,6 +9,7 @@ export interface User {
   position: string;
   department: string;
   avatarUrl: string;
+  avatarStyle?: string;
   bio: string;
   phone: string;
   birthDate: string;
@@ -63,6 +64,7 @@ export interface Challenge {
 }
 
 export interface ChallengeTask {
+  completed?: boolean;
   id: number;
   challengeId: number;
   title: string;
@@ -70,6 +72,8 @@ export interface ChallengeTask {
 }
 
 export interface ChallengeParticipant {
+  avatarStyle?: string;
+  avatarUrl?: string;
   userId: number;
   firstName: string;
   lastName: string;
@@ -112,7 +116,7 @@ export interface WheelInfo {
 }
 
 export interface SpinResult {
-  prize: { label: string; amount: number; color: string };
+  prize: { id: number; label: string; amount: number; color: string };
   balance: number;
 }
 
@@ -154,7 +158,8 @@ export interface Auction {
   createdAt: string;
 }
 
-export interface AuctionDetail extends Auction {
+export interface AuctionDetail {
+  auction: Auction;
   bids: AuctionBid[];
 }
 
@@ -181,9 +186,6 @@ export interface CartState {
 }
 
 export interface OrderItem {
-  id: number;
-  orderId: number;
-  productId: number;
   title: string;
   price: number;
   quantity: number;
@@ -191,7 +193,7 @@ export interface OrderItem {
 
 export interface Order {
   id: number;
-  userId: number;
+  userId?: number;
   total: number;
   comment: string;
   status: 'new' | 'processing' | 'completed' | 'cancelled' | string;
@@ -263,6 +265,7 @@ export interface LeaderboardEntry {
   position: string;
   department: string;
   avatarUrl: string;
+  avatarStyle?: string;
   value: number;
   rank?: number;
 }

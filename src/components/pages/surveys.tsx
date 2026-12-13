@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { CheckCircle2, Circle, ListChecks, Trash2, Users } from 'lucide-react';
+import { CheckCircle2, Circle, ListChecks, Trash2, Users } from '@/components/shared/dot-icons';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/auth';
@@ -46,7 +46,7 @@ function SurveyCard({
   const canVote = survey.isActive && survey.myOptionId === null;
 
   return (
-    <div className="panel p-6">
+    <div className="panel p-4 [overflow-wrap:anywhere] sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <h3 className="text-lg font-medium">{survey.title}</h3>
         <div className="flex flex-wrap items-center gap-2">
@@ -229,7 +229,7 @@ export default function SurveysPage(props: { params?: Record<string, string> }) 
         <PageHeader
           title="Опросники"
           backHref="/room"
-          description="Проходите опросы и получайте бонусную валюту. Ваше мнение формирует корпоративную культуру."
+          description="За каждый пройденный опрос начисляется 25 коинов."
           actions={
             isAdmin ? (
               <Button onClick={() => setCreateOpen(true)}>Создать опрос</Button>

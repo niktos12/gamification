@@ -299,6 +299,9 @@ export default function DotSphere({ className }: { className?: string }) {
         canvas.remove();
       };
     } catch {
+      // Canvas initialization can fail only after accessing the mounted DOM.
+      // This one-time fallback is synchronization with an external renderer.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       if (!disposed) setFailed(true);
     }
 

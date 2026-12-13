@@ -53,6 +53,13 @@ export function difficultyLabel(d: string): string {
   return 'Средняя';
 }
 
+export const ORDER_STATUS = [
+  { value: 'new', label: 'Новый' },
+  { value: 'processing', label: 'В обработке' },
+  { value: 'completed', label: 'Выполнен' },
+  { value: 'cancelled', label: 'Отменён' },
+];
+
 export const TRANSACTION_LABELS: Record<string, string> = {
   task_reward: 'Биржа задач',
   wheel: 'Колесо фортуны',
