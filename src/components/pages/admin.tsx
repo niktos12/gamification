@@ -251,7 +251,7 @@ function DeleteButton({ label, onClick }: { label: string; onClick: () => void }
 function OverviewSection({ onNavigate }: { onNavigate: (id: SectionId) => void }) {
   const statsQuery = useQuery({ queryKey: ['admin', 'stats'], queryFn: api.admin.stats });
 
-  if (statsQuery.isLoading) return <LoadingBlock />;
+  if (statsQuery.isLoading) return <LoadingBlock layout="admin" />;
   if (statsQuery.isError) {
     return <EmptyState title="Не удалось загрузить статистику" description={errMessage(statsQuery.error)} />;
   }
@@ -407,7 +407,7 @@ function EmployeesSection() {
         description="Управление профилями, ролями и балансами пользователей."
       >
         {usersQuery.isLoading ? (
-          <LoadingBlock />
+          <LoadingBlock layout="table" />
         ) : usersQuery.isError ? (
           <EmptyState title="Не удалось загрузить список" description={errMessage(usersQuery.error)} />
         ) : users.length === 0 ? (
@@ -825,7 +825,7 @@ function TasksSection() {
           }
         >
           {tasksQuery.isLoading ? (
-            <LoadingBlock />
+            <LoadingBlock layout="table" />
           ) : tasksQuery.isError ? (
             <EmptyState title="Не удалось загрузить задачи" description={errMessage(tasksQuery.error)} />
           ) : tasks.length === 0 ? (
@@ -1103,7 +1103,7 @@ function ChallengesSection() {
         }
       >
         {challengesQuery.isLoading ? (
-          <LoadingBlock />
+          <LoadingBlock layout="table" />
         ) : challengesQuery.isError ? (
           <EmptyState title="Не удалось загрузить челленджи" description={errMessage(challengesQuery.error)} />
         ) : challenges.length === 0 ? (
@@ -1352,7 +1352,7 @@ function CatalogSection() {
         }
       >
         {productsQuery.isLoading ? (
-          <LoadingBlock />
+          <LoadingBlock layout="table" />
         ) : productsQuery.isError ? (
           <EmptyState title="Не удалось загрузить каталог" description={errMessage(productsQuery.error)} />
         ) : products.length === 0 ? (
@@ -1601,7 +1601,7 @@ function AuctionsSection() {
         }
       >
         {auctionsQuery.isLoading ? (
-          <LoadingBlock />
+          <LoadingBlock layout="table" />
         ) : auctionsQuery.isError ? (
           <EmptyState title="Не удалось загрузить аукционы" description={errMessage(auctionsQuery.error)} />
         ) : auctions.length === 0 ? (
@@ -1806,7 +1806,7 @@ function SurveysSection() {
         }
       >
         {surveysQuery.isLoading ? (
-          <LoadingBlock />
+          <LoadingBlock layout="table" />
         ) : surveysQuery.isError ? (
           <EmptyState title="Не удалось загрузить опросы" description={errMessage(surveysQuery.error)} />
         ) : surveys.length === 0 ? (
@@ -1924,7 +1924,7 @@ function OrdersSection() {
   return (
     <SectionShell title="Заказы" description="Заявки сотрудников на товары за коины.">
       {ordersQuery.isLoading ? (
-        <LoadingBlock />
+        <LoadingBlock layout="table" />
       ) : ordersQuery.isError ? (
         <EmptyState title="Не удалось загрузить заказы" description={errMessage(ordersQuery.error)} />
       ) : orders.length === 0 ? (
@@ -2104,7 +2104,7 @@ function SettingsSection() {
   if (settingsQuery.isLoading) {
     return (
       <SectionShell title="Настройки платформы" description="Глобальные тексты и параметры продукта.">
-        <LoadingBlock />
+        <LoadingBlock layout="settings" />
       </SectionShell>
     );
   }

@@ -238,7 +238,7 @@ export default function SurveysPage(props: { params?: Record<string, string> }) 
         />
 
         {surveysQuery.isLoading ? (
-          <LoadingBlock />
+          <LoadingBlock layout="surveys" />
         ) : surveys.length === 0 ? (
           <EmptyState
             icon={<ListChecks className="h-5 w-5" />}

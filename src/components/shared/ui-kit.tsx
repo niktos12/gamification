@@ -102,7 +102,7 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="panel flex flex-col items-center justify-center gap-3 px-6 py-14 text-center">
+    <div className="panel flex min-h-64 sm:min-h-[clamp(16rem,35svh,26rem)] [div.panel_&]:min-h-0 flex-col items-center justify-center gap-3 px-6 py-14 text-center">
       <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/5 text-muted-foreground">
         {icon ?? <Inbox className="h-5 w-5" />}
       </span>
@@ -115,17 +115,7 @@ export function EmptyState({
   );
 }
 
-export function LoadingBlock({ label = 'Загружаем данные...' }: { label?: string }) {
-  return (
-    <div className="flex flex-col items-center justify-center gap-3 py-16 text-muted-foreground">
-      <span className="relative flex h-9 w-9">
-        <span className="absolute inset-0 animate-ping rounded-full bg-primary/20" />
-        <span className="absolute inset-1 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-      </span>
-      <span className="text-sm">{label}</span>
-    </div>
-  );
-}
+export { LoadingBlock } from './loading';
 
 export function StatCard({
   icon,

@@ -143,9 +143,9 @@ export default function LeaderboardsPage(props: { params?: Record<string, string
   /* ------------------------------- List --------------------------- */
   if (!slug) {
     return (
-      <div className="relative py-8 sm:py-12">
+      <div className="relative flex py-8 sm:py-12">
         <PageDecor variant="grid" />
-        <PageContainer>
+        <PageContainer className="flex flex-col">
           <PageHeader
             title="Лидерборды"
             backHref="/room"
@@ -153,7 +153,7 @@ export default function LeaderboardsPage(props: { params?: Record<string, string
           />
 
           {boardsQuery.isLoading ? (
-            <LoadingBlock />
+            <LoadingBlock layout="leaderboards" />
           ) : boards.length === 0 ? (
             <EmptyState
               icon={<Trophy className="h-5 w-5" />}
@@ -161,7 +161,7 @@ export default function LeaderboardsPage(props: { params?: Record<string, string
               description="Пока нет доступных рейтингов."
             />
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid flex-1 gap-4 sm:grid-cols-2 lg:max-h-[40rem]">
               {boards.map((board) => {
                 const meta = resolveBoardMeta(board.metric);
                 const Icon = meta.icon;
@@ -170,7 +170,7 @@ export default function LeaderboardsPage(props: { params?: Record<string, string
                     key={board.slug}
                     type="button"
                     onClick={() => setSlug(board.slug)}
-                    className="panel panel-hover flex min-w-0 flex-col p-5 text-left"
+                    className="panel panel-hover flex min-w-0 flex-col p-5 text-left lg:p-7"
                   >
                     <div className="flex items-start gap-4">
                       <span
@@ -182,8 +182,8 @@ export default function LeaderboardsPage(props: { params?: Record<string, string
                         <Icon className="h-5 w-5" />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <h3 className="font-display text-lg font-semibold">{board.title}</h3>
-                        <p className="mt-1 text-sm text-muted-foreground">{board.description}</p>
+                        <h3 className="font-display text-lg font-semibold lg:text-2xl">{board.title}</h3>
+                        <p className="mt-1 text-sm text-muted-foreground lg:mt-2 lg:text-base">{board.description}</p>
                       </div>
                     </div>
                     <div className="mt-auto flex items-center gap-1.5 pt-5 text-sm font-medium text-primary">

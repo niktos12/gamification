@@ -1,5 +1,7 @@
 'use client';
 
+import { RewardImage } from '@/components/shared/reward-image';
+
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -35,23 +37,15 @@ import {
 /* ------------------------------------------------------------------ */
 
 function LotImage({ auction }: { auction: Auction }) {
-  const [imgOk, setImgOk] = useState(true);
-  const showImage = Boolean(auction.imageUrl) && imgOk;
-
   return (
     <div className="relative aspect-[16/10] overflow-hidden bg-white/[0.03]">
-      {showImage ? (
-        <img
-          src={auction.imageUrl}
-          alt={auction.title}
-          className="h-full w-full object-cover"
-          onError={() => setImgOk(false)}
-        />
-      ) : (
-        <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-white/10 to-white/0">
-          <Gavel className="h-9 w-9 text-muted-foreground/50" />
-        </div>
-      )}
+      <RewardImage
+        src={auction.imageUrl}
+        alt={auction.title}
+        fallback={<div className="flex size-full items-center justify-center bg-gradient-to-br from-white/10 to-transparent">
+          <Gavel className="size-9 text-muted-foreground/50" />
+        </div>}
+      />
       <StatusBadge status={auction.status} className="absolute left-3 top-3 z-10" />
     </div>
   );
@@ -295,7 +289,7 @@ function AuctionCard({ auction }: { auction: Auction }) {
             <h4 className="mb-2 font-display text-sm font-semibold">История ставок</h4>
             <div className="panel max-h-60 overflow-y-auto" data-lenis-prevent>
               {detailQuery.isLoading ? (
-                <p className="px-4 py-6 text-center text-sm text-muted-foreground">Загружаем ставки...</p>
+                <div className="px-4"><LoadingBlock label="Загрузка ставок" /></div>
               ) : (detailQuery.data?.bids?.length ?? 0) === 0 ? (
                 <p className="px-4 py-6 text-center text-sm text-muted-foreground">Ставок пока нет</p>
               ) : (
@@ -393,7 +387,7 @@ export default function AuctionsPage(props: { params?: Record<string, string> })
         />
 
         {auctionsQuery.isLoading ? (
-          <LoadingBlock />
+          <LoadingBlock layout="auctions" />
         ) : auctions.length === 0 ? (
           <EmptyState
             icon={<Gavel className="h-5 w-5" />}

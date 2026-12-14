@@ -252,7 +252,7 @@ export default function TasksPage(props: { params?: Record<string, string> }) {
         {/* Tasks grid */}
         <div className="mt-6">
           {tasksQ.isLoading ? (
-            <LoadingBlock />
+            <LoadingBlock layout="tasks" />
           ) : filtered.length === 0 ? (
             <EmptyState
               icon={<ClipboardList className="h-5 w-5" />}

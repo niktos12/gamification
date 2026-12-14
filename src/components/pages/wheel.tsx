@@ -118,7 +118,7 @@ export default function WheelPage() {
       <PageContainer>
         <PageHeader title="Колесо фортуны" backHref="/room" description="Одно бесплатное вращение в день."
           actions={<CoinAmount value={user?.balance} className="text-xl" />} />
-        {infoQ.isLoading ? <LoadingBlock /> : !prizes.length ? (
+        {infoQ.isLoading ? <LoadingBlock layout="wheel" /> : !prizes.length ? (
           <EmptyState title={infoQ.isError ? 'Не удалось загрузить призы' : 'Призы пока не добавлены'}
             action={<Button onClick={() => infoQ.refetch()}>Обновить</Button>} />
         ) : (

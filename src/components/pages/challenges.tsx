@@ -182,7 +182,7 @@ export default function ChallengesPage(props: { params?: Record<string, string> 
         />
 
         {listQ.isLoading ? (
-          <LoadingBlock />
+          <LoadingBlock layout="challenges" />
         ) : challenges.length === 0 ? (
           <EmptyState
             icon={<Trophy className="h-5 w-5" />}
@@ -224,6 +224,8 @@ export default function ChallengesPage(props: { params?: Record<string, string> 
                   title="Выберите челлендж"
                   description="Выберите соревнование из списка"
                 />
+              ) : detailQ.isError ? (
+                <EmptyState title="Не удалось загрузить челлендж" action={<button className="underline" onClick={() => detailQ.refetch()}>Повторить</button>} />
               ) : detailQ.isLoading || !detail ? (
                 <LoadingBlock />
               ) : (

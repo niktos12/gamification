@@ -302,7 +302,7 @@ export default function PomodoroPage() {
         <section className="mt-10">
           <SectionTitle>Ваша статистика за сегодня</SectionTitle>
           {statsLoading ? (
-            <LoadingBlock />
+            <div className="mt-4"><LoadingBlock layout="stats" /></div>
           ) : (
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <StatCard

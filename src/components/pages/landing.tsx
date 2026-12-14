@@ -148,7 +148,7 @@ function HeroSection({
   catalogHref: string;
 }) {
   return (
-    <section className="relative py-10 sm:py-14 lg:py-20">
+    <section className="relative flex flex-col justify-center py-10 sm:py-14 md:min-h-[clamp(34rem,calc(100svh-8rem),56rem)] lg:py-16">
       <div className="grid grid-cols-1 items-center gap-5 md:grid-cols-[1.08fr_0.92fr] md:gap-8">
         <div className="min-w-0">
           <motion.h1

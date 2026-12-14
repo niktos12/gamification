@@ -1,5 +1,7 @@
 'use client';
 
+import { RewardImage } from '@/components/shared/reward-image';
+
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
@@ -46,23 +48,13 @@ function pluralItems(count: number): string {
 }
 
 function CartThumb({ src, alt }: { src: string; alt: string }) {
-  const [error, setError] = useState(false);
-
   return (
-    <div className="size-12 shrink-0 sm:size-16 overflow-hidden rounded-xl bg-white/5">
-      {!src || error ? (
-        <div className="flex h-full w-full items-center justify-center">
-          <Package2 className="h-5 w-5 text-muted-foreground/70" />
+    <div className="size-12 shrink-0 overflow-hidden rounded-xl bg-white/5 sm:size-16">
+      <RewardImage src={src} alt={alt} fallback={
+        <div className="grid size-full place-items-center">
+          <Package2 className="size-5 text-muted-foreground/70" />
         </div>
-      ) : (
-        <img
-          src={src}
-          alt={alt}
-          loading="lazy"
-          className="h-full w-full object-cover"
-          onError={() => setError(true)}
-        />
-      )}
+      } />
     </div>
   );
 }
@@ -135,9 +127,9 @@ export default function CartPage() {
   };
 
   return (
-    <div className="relative py-8 sm:py-12">
+    <div className="relative flex py-8 sm:py-12">
       <PageDecor variant="side" />
-      <PageContainer>
+      <PageContainer className="flex flex-col">
         <PageHeader
           title="Корзина"
           backHref="/catalog"
@@ -145,16 +137,16 @@ export default function CartPage() {
         />
 
         {isLoading ? (
-          <LoadingBlock />
+          <LoadingBlock layout="cart" />
         ) : isError ? (
           <EmptyState
             title="Не удалось загрузить корзину"
             action={<Button onClick={() => refetch()}>Повторить</Button>}
           />
         ) : (
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 lg:flex-1 lg:grid-cols-3">
             {/* Items */}
-            <div className="lg:col-span-2">
+            <div className="lg:col-span-2 lg:grid">
               {items.length === 0 ? (
                 <EmptyState
                   icon={<ShoppingBag className="h-5 w-5" />}
@@ -250,10 +242,10 @@ export default function CartPage() {
             </div>
 
             {/* Summary */}
-            <div className="panel h-fit p-6 lg:sticky lg:top-24">
+            <div className="panel flex h-fit flex-col p-6 lg:sticky lg:top-24 lg:min-h-[min(100%,calc(100dvh-20rem))]">
               <SectionTitle>Ваш заказ</SectionTitle>
 
-              <div className="mt-5 space-y-4">
+              <div className="mt-5 space-y-4 lg:mb-auto">
                 <div className="flex items-center justify-between gap-3 text-sm">
                   <span className="text-muted-foreground">
                     {items.length} {pluralItems(items.length)}
@@ -297,7 +289,7 @@ export default function CartPage() {
                 value={comment}
                 onChange={(event) => setComment(event.target.value)}
                 placeholder="Комментарий к заказу (необязательно)"
-                className="mt-5"
+                className="mt-5 lg:max-h-32 lg:flex-1"
               />
 
               <Button

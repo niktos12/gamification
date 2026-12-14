@@ -21,25 +21,26 @@ import { useAuthStore } from '@/store/auth';
 import { SITE_NAME } from '@/lib/brand';
 import { cn } from '@/lib/utils';
 
+import { RouteSkeleton, ShellSkeleton } from '@/components/shared/loading';
 import dynamic from 'next/dynamic';
 
 import LandingPage from '@/components/pages/landing';
-const AuthPage = dynamic(() => import('@/components/pages/auth'), { loading: () => <div role="status" className="p-12 text-center text-muted-foreground">Загрузка раздела…</div> });
-const CabinetPage = dynamic(() => import('@/components/pages/cabinet'), { loading: () => <div role="status" className="p-12 text-center text-muted-foreground">Загрузка раздела…</div> });
-const RoomPage = dynamic(() => import('@/components/pages/room'), { loading: () => <div role="status" className="p-12 text-center text-muted-foreground">Загрузка раздела…</div> });
-const TasksPage = dynamic(() => import('@/components/pages/tasks'), { loading: () => <div role="status" className="p-12 text-center text-muted-foreground">Загрузка раздела…</div> });
-const ChallengesPage = dynamic(() => import('@/components/pages/challenges'), { loading: () => <div role="status" className="p-12 text-center text-muted-foreground">Загрузка раздела…</div> });
-const WheelPage = dynamic(() => import('@/components/pages/wheel'), { loading: () => <div role="status" className="p-12 text-center text-muted-foreground">Загрузка раздела…</div> });
-const LeaderboardsPage = dynamic(() => import('@/components/pages/leaderboards'), { loading: () => <div role="status" className="p-12 text-center text-muted-foreground">Загрузка раздела…</div> });
-const SurveysPage = dynamic(() => import('@/components/pages/surveys'), { loading: () => <div role="status" className="p-12 text-center text-muted-foreground">Загрузка раздела…</div> });
-const AuctionsPage = dynamic(() => import('@/components/pages/auctions'), { loading: () => <div role="status" className="p-12 text-center text-muted-foreground">Загрузка раздела…</div> });
-const PomodoroPage = dynamic(() => import('@/components/pages/pomodoro'), { loading: () => <div role="status" className="p-12 text-center text-muted-foreground">Загрузка раздела…</div> });
-const QuestPage = dynamic(() => import('@/components/pages/quest'), { loading: () => <div role="status" className="p-12 text-center text-muted-foreground">Загрузка раздела…</div> });
-const EmployeesPage = dynamic(() => import('@/components/pages/employees'), { loading: () => <div role="status" className="p-12 text-center text-muted-foreground">Загрузка раздела…</div> });
-const PublicProfilePage = dynamic(() => import('@/components/pages/public-profile'), { loading: () => <div role="status" className="p-12 text-center text-muted-foreground">Загрузка раздела…</div> });
-const CatalogPage = dynamic(() => import('@/components/pages/catalog'), { loading: () => <div role="status" className="p-12 text-center text-muted-foreground">Загрузка раздела…</div> });
-const CartPage = dynamic(() => import('@/components/pages/cart'), { loading: () => <div role="status" className="p-12 text-center text-muted-foreground">Загрузка раздела…</div> });
-const AdminPage = dynamic(() => import('@/components/pages/admin'), { loading: () => <div role="status" className="p-12 text-center text-muted-foreground">Загрузка раздела…</div> });
+const AuthPage = dynamic(() => import('@/components/pages/auth'), { loading: RouteSkeleton });
+const CabinetPage = dynamic(() => import('@/components/pages/cabinet'), { loading: RouteSkeleton });
+const RoomPage = dynamic(() => import('@/components/pages/room'), { loading: RouteSkeleton });
+const TasksPage = dynamic(() => import('@/components/pages/tasks'), { loading: RouteSkeleton });
+const ChallengesPage = dynamic(() => import('@/components/pages/challenges'), { loading: RouteSkeleton });
+const WheelPage = dynamic(() => import('@/components/pages/wheel'), { loading: RouteSkeleton });
+const LeaderboardsPage = dynamic(() => import('@/components/pages/leaderboards'), { loading: RouteSkeleton });
+const SurveysPage = dynamic(() => import('@/components/pages/surveys'), { loading: RouteSkeleton });
+const AuctionsPage = dynamic(() => import('@/components/pages/auctions'), { loading: RouteSkeleton });
+const PomodoroPage = dynamic(() => import('@/components/pages/pomodoro'), { loading: RouteSkeleton });
+const QuestPage = dynamic(() => import('@/components/pages/quest'), { loading: RouteSkeleton });
+const EmployeesPage = dynamic(() => import('@/components/pages/employees'), { loading: RouteSkeleton });
+const PublicProfilePage = dynamic(() => import('@/components/pages/public-profile'), { loading: RouteSkeleton });
+const CatalogPage = dynamic(() => import('@/components/pages/catalog'), { loading: RouteSkeleton });
+const CartPage = dynamic(() => import('@/components/pages/cart'), { loading: RouteSkeleton });
+const AdminPage = dynamic(() => import('@/components/pages/admin'), { loading: RouteSkeleton });
 
 /* ------------------------------------------------------------------ */
 /* Logo                                                                */
@@ -381,7 +382,7 @@ export function Footer() {
   return (
     <footer className="mt-auto border-t border-white/[0.06] bg-black/60">
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
-        <div className="flex flex-col items-center justify-between gap-5 py-7 text-sm text-muted-foreground lg:flex-row">
+        <div className="flex min-h-[205px] flex-col items-center justify-between gap-5 py-7 text-sm text-muted-foreground lg:min-h-[113px] lg:flex-row">
           <div className="flex items-center gap-4">
             <LogoMark />
             <span className="hidden max-w-52 text-pretty [overflow-wrap:anywhere] sm:block">{settings?.siteTagline || 'Платформа для сотрудников'}</span>
@@ -406,35 +407,6 @@ export function Footer() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Splash (prevents hydration mismatch with persisted auth store)       */
-/* ------------------------------------------------------------------ */
-
-export function Splash() {
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#050505]">
-      <div className="flex flex-col items-center gap-5">
-        <motion.div
-          animate={{ scale: [1, 1.08, 1] }}
-          transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
-        >
-          <LogoMark />
-        </motion.div>
-        <div className="flex gap-1.5">
-          {[0, 1, 2].map((i) => (
-            <motion.span
-              key={i}
-              className={cn('h-1.5 w-1.5 rounded-full', i === 2 ? 'bg-[#a855f7]' : 'bg-white')}
-              animate={{ opacity: [0.25, 1, 0.25] }}
-              transition={{ duration: 1.1, repeat: Infinity, delay: i * 0.18 }}
-            />
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
 /* Router switch                                                       */
 /* ------------------------------------------------------------------ */
 
@@ -455,7 +427,7 @@ export function RouteSwitch() {
 
   if (needsAuth && !token) {
     return (
-      <div className="relative mx-auto w-full max-w-6xl px-4 py-24 text-center sm:px-6">
+      <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-center px-4 py-16 text-center sm:px-6">
         <p className="font-display text-xl font-semibold">Требуется вход</p>
         <p className="mt-2 text-sm text-muted-foreground">Войдите, чтобы продолжить.</p>
         <button
@@ -470,7 +442,7 @@ export function RouteSwitch() {
 
   if (path.startsWith('/admin') && user && user.role !== 'admin') {
     return (
-      <div className="relative mx-auto w-full max-w-6xl px-4 py-24 text-center sm:px-6">
+      <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-center px-4 py-16 text-center sm:px-6">
         <p className="font-display text-xl font-semibold">Доступ только для администраторов</p>
         <p className="mt-2 text-sm text-muted-foreground">
           Этот раздел доступен сотрудникам с ролью «Администратор».
@@ -507,7 +479,7 @@ export function RouteSwitch() {
   else if (matchRoute('/admin', path)) content = <AdminPage />;
   else {
     content = (
-      <div className="relative mx-auto w-full max-w-6xl px-4 py-28 text-center sm:px-6">
+      <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-center px-4 py-16 text-center sm:px-6">
         <p className="font-dot text-7xl font-bold text-white/90">
           404<span className="text-[#a855f7]">.</span>
         </p>
@@ -522,17 +494,7 @@ export function RouteSwitch() {
     );
   }
 
-  const bare = matchRoute('/auth', path) !== null;
-
-  if (bare) {
-    return <div key={path}>{content}</div>;
-  }
-
-  return (
-    <div key={path} className="flex flex-1 flex-col">
-      <main className="relative flex-1">{content}</main>
-    </div>
-  );
+  return content;
 }
 
 const emptySubscribe = () => () => {};
@@ -549,11 +511,11 @@ export function AppShell() {
   return (
     <RouterProvider>
       {!mounted && path !== '/' ? (
-        <Splash />
+        <ShellSkeleton />
       ) : (
-        <div className="flex min-h-screen flex-col">
+        <div className="flex min-h-dvh flex-col">
           <Header />
-          <RouteSwitch />
+          <main key={path} className="site-main"><RouteSwitch /></main>
           <Footer />
         </div>
       )}

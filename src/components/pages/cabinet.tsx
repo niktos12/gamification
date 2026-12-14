@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import {
   CalendarDays,
@@ -31,6 +31,9 @@ import {
   PageHeader,
   StatCard,
 } from '@/components/shared/ui-kit';
+import { Skeleton } from '@/components/ui/skeleton';
+import { BadgeShelf } from '@/components/shared/badge-shelf';
+import { BadgeShelfSkeleton, RouteSkeleton } from '@/components/shared/loading';
 import { PageContainer, PageDecor } from '@/components/shared/decor';
 import { useAuthStore } from '@/store/auth';
 import { AvatarPicker } from '@/components/shared/matrix-avatar';
@@ -99,12 +102,13 @@ function TransactionRow({ tx }: { tx: Transaction }) {
 
 function ProfileForm({
   initial,
+  badgeCount,
   onSaved,
 }: {
   initial: User;
+  badgeCount: number;
   onSaved: (user: User) => void;
 }) {
-  const profile = useQuery({ queryKey: ['user', initial.id], queryFn: () => api.users.get(initial.id) });
   const defaults = {
     avatarStyle: initial.avatarStyle ?? '',
     firstName: initial.firstName ?? '',
@@ -150,7 +154,7 @@ function ProfileForm({
         }}
       >
         {!initial.avatarUrl && <AvatarPicker user={initial} value={form.avatarStyle}
-          badges={profile.data?.badges.length ?? 0} change={set('avatarStyle')} />}
+          badges={badgeCount} change={set('avatarStyle')} />}
         <label className="grid gap-1.5 text-sm">
           <span className="text-muted-foreground">Имя</span>
           <input
@@ -255,7 +259,7 @@ function OrderHistory() {
       <h2 className="mb-3 flex items-center gap-2 font-display text-lg font-semibold">
         <ShoppingBag size={18} /> Мои заказы
       </h2>
-      {isPending && <p role="status">Загрузка заказов…</p>}
+      {isPending && <LoadingBlock label="Загрузка заказов" />}
       {isError && <p role="status">Ошибка загрузки. <button className="underline" onClick={() => refetch()}>Повторить</button></p>}
       {data?.orders.length === 0 && <p className="text-sm text-muted-foreground">Заказов пока нет.</p>}
       <div className="max-h-96 divide-y divide-white/10 overflow-auto" data-lenis-prevent>
@@ -296,8 +300,12 @@ export default function CabinetPage(props: { params?: Record<string, string> }) 
   const meQuery = useQuery({ queryKey: ['me'], queryFn: api.auth.me });
   const txQuery = useQuery({ queryKey: ['transactions'], queryFn: api.transactions.my });
 
-
   const meUser = meQuery.data?.user ?? storeUser;
+  const profileId = meUser?.id;
+  const profile = useQuery({
+    queryKey: ['user', profileId],
+    queryFn: profileId ? () => api.users.get(profileId) : skipToken,
+  });
   const transactions = useMemo(() => txQuery.data?.transactions ?? [], [txQuery.data]);
 
   const monthEarned = useMemo(() => {
@@ -321,13 +329,8 @@ export default function CabinetPage(props: { params?: Record<string, string> }) 
     if (meQuery.data?.user) setUser(meQuery.data.user);
   }, [meQuery.data, setUser]);
 
-  if (meQuery.isLoading || !meUser) {
-    return (
-      <PageContainer>
-        <LoadingBlock label="Загружаем личный кабинет..." />
-      </PageContainer>
-    );
-  }
+  if (meQuery.isLoading) return <RouteSkeleton />;
+  if (!meUser) return <PageContainer className="py-12"><EmptyState title="Не удалось загрузить профиль" action={<button className="underline" onClick={() => meQuery.refetch()}>Повторить</button>} /></PageContainer>;
 
   return (
     <div className="relative py-8 sm:py-12">
@@ -355,7 +358,7 @@ export default function CabinetPage(props: { params?: Record<string, string> }) 
           <StatCard
             icon={<PiggyBank className="h-4 w-4" />}
             label="Начислено"
-            value={<CoinAmount value={monthEarned} />}
+            value={txQuery.isLoading ? <Skeleton className="h-7 w-16" /> : <CoinAmount value={monthEarned} />}
             hint="С начала месяца"
           />
           <StatCard
@@ -376,6 +379,7 @@ export default function CabinetPage(props: { params?: Record<string, string> }) 
             <ProfileForm
               key={`${meUser.id}-${meUser.bio.length}-${meUser.telegram}`}
               initial={meUser}
+              badgeCount={profile.data?.badges.length ?? 0}
               onSaved={(user) => {
                 setUser(user);
                 for (const key of ['me', 'user', 'users', 'leaderboard', 'challenge', 'admin']) {
@@ -389,8 +393,13 @@ export default function CabinetPage(props: { params?: Record<string, string> }) 
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, delay: 0.1, ease: [0.2, 0.8, 0.2, 1] }}
-            className="min-w-0 lg:col-span-2"
+            className="min-w-0 space-y-6 lg:col-span-2"
           >
+            {profile.data ? (
+              <BadgeShelf badges={profile.data.badges} />
+            ) : profile.isError ? (
+              <p role="status" className="panel p-5 text-sm">Не удалось загрузить бейджи. <button className="underline" onClick={() => profile.refetch()}>Повторить</button></p>
+            ) : <BadgeShelfSkeleton />}
             <div className="panel p-5 sm:p-6">
               <div className="flex items-center justify-between gap-3">
                 <h3 className="font-display text-lg font-semibold">История операций</h3>
@@ -426,7 +435,11 @@ export default function CabinetPage(props: { params?: Record<string, string> }) 
               </div>
 
               <div className="mt-4 max-h-96 overflow-y-auto rounded-xl border border-white/5" data-lenis-prevent>
-                {filteredTransactions.length === 0 ? (
+                {txQuery.isLoading ? (
+                  <div className="px-4"><LoadingBlock label="Загрузка операций" /></div>
+                ) : txQuery.isError ? (
+                  <EmptyState title="Не удалось загрузить операции" action={<button className="underline" onClick={() => txQuery.refetch()}>Повторить</button>} />
+                ) : filteredTransactions.length === 0 ? (
                   <EmptyState
                     title="Записей пока нет"
                     description="Как только появятся начисления — они отобразятся здесь."

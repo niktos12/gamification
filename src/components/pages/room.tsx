@@ -31,20 +31,27 @@ function Widget({ title, icon: Icon, href, children, className }: {
   );
 }
 
-function Figure({ value, caption }: { value?: string | number | null; caption: string }) {
+
+function PendingValue({ className }: { className: string }) {
+  return <span role="status" className={cn('inline-block rounded-md bg-accent motion-safe:animate-pulse', className)}>
+    <span className="sr-only">Загрузка</span>
+  </span>;
+}
+
+function Figure({ value, caption, loading }: { value?: string | number | null; caption: string; loading: boolean }) {
   return <span className="mt-auto flex flex-col gap-1">
-    <span className="matrix-number text-3xl leading-tight sm:text-4xl">{value ?? '—'}</span>
+    <span className="matrix-number text-3xl leading-tight sm:text-4xl">{loading ? <PendingValue className="block h-8 w-16" /> : value ?? '—'}</span>
     <span className="text-xs text-neutral-400 sm:text-sm">{caption}</span>
   </span>;
 }
 
 export default function RoomPage() {
   const user = useAuthStore(state => state.user);
-  const { data: stats } = useQuery({ queryKey: ['room'], queryFn: api.users.room, staleTime: 0 });
-  const { data: quest } = useQuery({ queryKey: ['quests'], queryFn: api.quests.list });
-  const { data: wheel } = useQuery({ queryKey: ['wheel'], queryFn: api.wheel.info, staleTime: 0 });
-  const { data: focus } = useQuery({ queryKey: ['pomodoro'], queryFn: api.pomodoro.stats });
-  const { data } = useQuery({ queryKey: ['challenges'], queryFn: api.challenges.list });
+  const { data: stats, isLoading: loadingStats } = useQuery({ queryKey: ['room'], queryFn: api.users.room, staleTime: 0 });
+  const { data: quest, isLoading: loadingQuest } = useQuery({ queryKey: ['quests'], queryFn: api.quests.list });
+  const { data: wheel, isLoading: loadingWheel } = useQuery({ queryKey: ['wheel'], queryFn: api.wheel.info, staleTime: 0 });
+  const { data: focus, isLoading: loadingFocus } = useQuery({ queryKey: ['pomodoro'], queryFn: api.pomodoro.stats });
+  const { data, isLoading: loadingChallenges } = useQuery({ queryKey: ['challenges'], queryFn: api.challenges.list });
   const active = data?.challenges.filter(c => c.status === 'active');
   const current = active?.find(c => c.myProgress != null && c.myProgress < (c.taskCount ?? 0))
     ?? active?.find(c => c.myProgress != null) ?? active?.[0];
@@ -52,31 +59,36 @@ export default function RoomPage() {
   const percent = quest?.progressPercent ?? 0;
 
   return (
-    <div className="py-8 sm:py-12">
-      <PageContainer>
+    <div className="flex py-8 sm:py-12">
+      <PageContainer className="flex flex-col">
         <PageHeader title={`Привет, ${user?.firstName ?? 'друг'}!`} actions={
           <Link href="/catalog" className="inline-flex items-center gap-3 rounded-full border border-white/15 px-4 py-2 text-sm hover:bg-white/10">
             Каталог наград <ArrowRight className="size-4" />
           </Link>
         } />
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <div className="grid flex-1 grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <Widget title="Адаптационный квест" icon={Rocket} href="/room/quest" className="col-span-2">
             <span className="mt-auto flex items-center justify-between gap-3">
-              <span className="flex min-w-0 flex-col gap-2">
-                <span className="text-xs text-neutral-400 sm:text-sm">
-                  {quest ? `Задания · ${quest.completedCount} из ${quest.total}` : 'Прогресс'}
+              {loadingQuest ? <>
+                <PendingValue className="h-16 w-3/5" />
+                <PendingValue className="size-[86px] rounded-full sm:size-[116px]" />
+              </> : <>
+                <span className="flex min-w-0 flex-col gap-2">
+                  <span className="text-xs text-neutral-400 sm:text-sm">
+                    {quest ? `Задания · ${quest.completedCount} из ${quest.total}` : 'Прогресс'}
+                  </span>
+                  <span className="line-clamp-2 text-base font-semibold leading-tight sm:text-xl">
+                    {next?.title ?? (percent >= 100 ? 'Квест завершён' : 'Задания квеста')}
+                  </span>
+                  <span className="mt-1 flex items-center gap-2 text-xs text-violet-300 sm:text-sm">
+                    {percent >= 100 ? 'Посмотреть' : percent ? 'Продолжить' : 'Начать'} <ArrowRight className="size-4" />
+                  </span>
                 </span>
-                <span className="line-clamp-2 text-base font-semibold leading-tight sm:text-xl">
-                  {next?.title ?? (percent >= 100 ? 'Квест завершён' : 'Задания квеста')}
+                <span className="relative grid size-[86px] shrink-0 place-items-center sm:size-[116px]">
+                  <DotRing percent={percent} count={44} className="absolute inset-0 size-full text-[#be86ff]" />
+                  <span className="matrix-number text-xl sm:text-3xl">{quest ? `${percent}%` : '—'}</span>
                 </span>
-                <span className="mt-1 flex items-center gap-2 text-xs text-violet-300 sm:text-sm">
-                  {percent >= 100 ? 'Посмотреть' : percent ? 'Продолжить' : 'Начать'} <ArrowRight className="size-4" />
-                </span>
-              </span>
-              <span className="relative grid size-[86px] shrink-0 place-items-center sm:size-[116px]">
-                <DotRing percent={percent} count={44} className="absolute inset-0 size-full text-[#be86ff]" />
-                <span className="matrix-number text-xl sm:text-3xl">{quest ? `${percent}%` : '—'}</span>
-              </span>
+              </>}
             </span>
           </Widget>
           <Widget title="Баланс" icon={CoinGlyph} href="/cabinet" className="balance-widget">
@@ -95,18 +107,18 @@ export default function RoomPage() {
             </span>
             <span className="flex items-center justify-center gap-1.5 text-center text-xs sm:text-sm">
               {wheel?.canSpin && <span className="size-1.5 rounded-full bg-[#b477ff]" />}
-              {wheel ? wheel.canSpin ? 'Крутить' : 'До завтра' : 'Призы дня'}
+              {loadingWheel ? <PendingValue className="h-4 w-20" /> : wheel ? wheel.canSpin ? 'Крутить' : 'До завтра' : 'Призы дня'}
             </span>
           </Widget>
           <Widget title="Помодоро" icon={Timer} href="/room/pomodoro">
             <span className="mt-auto flex flex-col gap-1">
               <span className="matrix-number text-3xl sm:text-4xl">25<span className="text-[#ff615f]">:</span>00</span>
-              <span className="text-xs text-neutral-400 sm:text-sm">Сегодня · {focus?.todayFocusMinutes ?? '—'} мин</span>
+              <span className="text-xs text-neutral-400 sm:text-sm">{loadingFocus ? <PendingValue className="h-4 w-24" /> : <>Сегодня · {focus?.todayFocusMinutes ?? '—'} мин</>}</span>
             </span>
           </Widget>
           <Widget title="Челленджи" icon={Trophy} href="/room/challenges" className="col-span-2 max-lg:row-start-4">
             <span className="mt-auto grid gap-2">
-              <span className="line-clamp-2 font-medium [overflow-wrap:anywhere]">{current?.title ?? (data ? 'Пока нет активных челленджей' : 'Соревнования команды')}</span>
+              {loadingChallenges ? <PendingValue className="h-14 w-4/5" /> : <span className="line-clamp-2 font-medium [overflow-wrap:anywhere]">{current?.title ?? (data ? 'Пока нет активных челленджей' : 'Соревнования команды')}</span>}
               {current && (current.myProgress != null && current.taskCount ? <>
                 <span className="text-sm text-neutral-400">Выполнено заданий · {current.myProgress} из {current.taskCount}</span>
                 <Progress value={current.myProgress} max={current.taskCount} className="mt-1 text-violet-300" />
@@ -114,19 +126,19 @@ export default function RoomPage() {
             </span>
           </Widget>
           <Widget title="Биржа задач" icon={ClipboardList} href="/room/tasks">
-            <Figure value={stats?.tasks} caption="Доступно" />
+            <Figure loading={loadingStats} value={stats?.tasks} caption="Доступно" />
           </Widget>
           <Widget title="Лидерборды" icon={Crown} href="/room/leaderboards">
-            <Figure value={stats?.rank ? `#${stats.rank}` : null} caption="По бонусам" />
+            <Figure loading={loadingStats} value={stats?.rank ? `#${stats.rank}` : null} caption="По бонусам" />
           </Widget>
           <Widget title="Опросники" icon={MessageSquareText} href="/room/surveys">
-            <Figure value={stats?.surveys} caption="Без ответа" />
+            <Figure loading={loadingStats} value={stats?.surveys} caption="Без ответа" />
           </Widget>
           <Widget title="Аукционы" icon={Gavel} href="/room/auctions">
-            <Figure value={stats?.auctions} caption="Лотов" />
+            <Figure loading={loadingStats} value={stats?.auctions} caption="Лотов" />
           </Widget>
           <Widget title="Сотрудники" icon={Users} href="/employees">
-            <Figure value={stats?.employees} caption="В команде" />
+            <Figure loading={loadingStats} value={stats?.employees} caption="В команде" />
           </Widget>
         </div>
       </PageContainer>

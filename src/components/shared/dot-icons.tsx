@@ -4,7 +4,7 @@ type IconProps = SVGProps<SVGSVGElement> & { size?: number | string };
 export type DotIcon = ReturnType<typeof createDotIcon>;
 
 // Each # is a dot. Compile the grid once per glyph, keeping repeated icons to one SVG path.
-function createDotIcon(grid: string) {
+export function createDotIcon(grid: string) {
   const rows = grid.trim().split('\n');
   const viewBox = `-0.5 -0.5 ${rows[0].length} ${rows.length}`;
   const dots = rows.map((row, y) =>

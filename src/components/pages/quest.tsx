@@ -71,7 +71,7 @@ export default function QuestPage() {
         />
 
         {isLoading ? (
-          <LoadingBlock />
+          <LoadingBlock layout="quest" />
         ) : (
           <>
             {/* Progress */}

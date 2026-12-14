@@ -713,3 +713,145 @@
 .tabular-nums-tight {
   font-variant-numeric: tabular-nums;
 }
+
+/* The header and footer keep their natural height, including wrapped mobile links. */
+.site-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1 0 auto;
+  isolation: isolate;
+}
+
+.auth-stage {
+  display: flex;
+  align-items: center;
+  position: relative;
+  padding-block: clamp(1.25rem, 4svh, 4.5rem);
+}
+.auth-container {
+  max-width: 34rem;
+}
+.auth-frame {
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.auth-intro,
+.auth-form {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(1.25rem, 5vw, 2.75rem);
+}
+.auth-intro {
+  display: none;
+}
+.auth-form :is(input, [role="tablist"]) {
+  height: 2.875rem;
+}
+.auth-form input {
+  font-size: 1rem;
+}
+.auth-form button[type="submit"] {
+  min-height: 2.875rem;
+}
+
+@media (min-width: 64rem) {
+  .auth-container {
+    max-width: 72rem;
+  }
+  .auth-frame {
+    grid-template-columns: 1.05fr 1fr;
+    min-height: clamp(29rem, 64svh, 43rem);
+  }
+  .auth-intro, .auth-form {
+    padding: clamp(2rem, 5svh, 4rem) clamp(2.5rem, 4.25vw, 4rem);
+  }
+  .auth-intro {
+    display: flex;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-right: 1px solid var(--border);
+    background: #101010;
+  }
+  .auth-intro::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    width: 98%;
+    aspect-ratio: 1;
+    right: -44%;
+    top: -32%;
+    background: radial-gradient(circle, #be86ff 1.3px, transparent 1.6px) center / 8px 8px;
+    mask-image: radial-gradient(circle, transparent 23%, #0009 23.5% 26%, transparent 26.5% 28%, #0008 28.5%, transparent 29% 32%, #0005 32.5% 38%, transparent 38.5% 40%, #0004 40.5%, transparent 58%);
+    pointer-events: none;
+  }
+  .auth-form input {
+    font-size: 0.9375rem;
+  }
+}
+
+@media (min-width: 64rem) and (max-height: 51rem) {
+  .auth-stage {
+    padding-block: 1.125rem;
+  }
+  .auth-intro, .auth-form {
+    padding-block: 1.5rem;
+  }
+  .auth-intro h1 {
+    font-size: 2.5rem;
+  }
+}
+
+/* Badge collections share the same layout in narrow and wide profile columns. */
+.badge-shelf {
+  container-type: inline-size;
+}
+.badge-grid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@container (min-width: 35rem) {
+  .badge-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.badge-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.875rem;
+  width: 100%;
+  height: 100%;
+  min-height: 8.5rem;
+  padding: 1.25rem 0.625rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+  overflow-wrap: anywhere;
+}
+.badge-glyph {
+  color: color-mix(in srgb, var(--badge-color) 85%, white);
+}
+button.badge-tile:is(:hover, :focus-visible, [data-state$="open"]) {
+  border-color: color-mix(in srgb, var(--badge-color) 55%, transparent);
+  background: color-mix(in srgb, var(--badge-color) 8%, var(--card));
+}
+button.badge-tile:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .badge-tile {
+    transition: background-color 160ms, border-color 160ms;
+  }
+  .badge-glyph {
+    transition: transform 160ms;
+  }
+  .badge-tile[data-state$="open"] .badge-glyph {
+    transform: translateY(-2px) scale(1.08);
+  }
+}

@@ -1,77 +1,20 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import {
-  Calendar,
-  ClipboardCheck,
-  Crown,
-  Flame,
-  Gem,
-  Rocket,
-  Send,
-  ShoppingBag,
-  Star,
-  Timer,
-  UserRound,
-  Users,
-  type DotIcon,
-} from '@/components/shared/dot-icons';
+import { Calendar, Send, UserRound } from '@/components/shared/dot-icons';
+import { BadgeShelf } from '@/components/shared/badge-shelf';
 import { api } from '@/lib/api';
 import { formatDate, formatDateTime, fullName } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import type { UserBadge } from '@/lib/types';
 import {
   Avatar,
   CoinAmount,
   EmptyState,
-  LoadingBlock,
   PageHeader,
   SectionTitle,
 } from '@/components/shared/ui-kit';
+import { RouteSkeleton } from '@/components/shared/loading';
 import { PageContainer, PageDecor } from '@/components/shared/decor';
-
-/* ------------------------------------------------------------------ */
-/* Badge icon map                                                      */
-/* ------------------------------------------------------------------ */
-
-const BADGE_ICONS: Record<string, DotIcon> = {
-  rocket: Rocket,
-  'clipboard-check': ClipboardCheck,
-  users: Users,
-  timer: Timer,
-  gem: Gem,
-  'shopping-bag': ShoppingBag,
-  flame: Flame,
-  crown: Crown,
-  star: Star,
-};
-
-function BadgeCard({ badge }: { badge: UserBadge }) {
-  const Icon = BADGE_ICONS[badge.icon] ?? Star;
-  return (
-    <div
-      className="rounded-2xl border p-4"
-      style={{
-        borderColor: `${badge.color}55`,
-        background: `linear-gradient(135deg, ${badge.color}14, transparent 60%)`,
-      }}
-    >
-      <div className="flex items-start gap-3">
-        <span
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
-          style={{ backgroundColor: `${badge.color}1f`, color: badge.color }}
-        >
-          <Icon className="h-4 w-4" />
-        </span>
-        <div className="min-w-0">
-          <p className="font-medium">{badge.title}</p>
-          <p className="mt-0.5 text-sm text-muted-foreground">{badge.description}</p>
-          <p className="mt-2 text-xs text-muted-foreground">Получен {formatDate(badge.awardedAt)}</p>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 /* ------------------------------------------------------------------ */
 /* Activity row                                                        */
@@ -100,16 +43,7 @@ export default function PublicProfilePage(props: { params?: Record<string, strin
     enabled: Number.isFinite(id) && id > 0,
   });
 
-  if (profileQuery.isLoading) {
-    return (
-      <div className="relative py-8 sm:py-12">
-        <PageDecor variant="side" />
-        <PageContainer>
-          <LoadingBlock />
-        </PageContainer>
-      </div>
-    );
-  }
+  if (profileQuery.isLoading) return <RouteSkeleton />;
 
   const profile = profileQuery.data;
 
@@ -186,23 +120,7 @@ export default function PublicProfilePage(props: { params?: Record<string, strin
 
           {/* ------------------------- RIGHT: stack ------------------------- */}
           <div className="space-y-8 lg:col-span-2">
-            <section>
-              <div className="mb-4 flex items-center gap-2">
-                <SectionTitle>Бейджи</SectionTitle>
-                <span className="rounded-full border border-white/10 px-2 py-0.5 text-xs text-muted-foreground">
-                  {badges.length}
-                </span>
-              </div>
-              {badges.length === 0 ? (
-                <EmptyState title="Бейджи пока не получены" description="Достижения появятся здесь автоматически." />
-              ) : (
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {badges.map((badge) => (
-                    <BadgeCard key={badge.id} badge={badge} />
-                  ))}
-                </div>
-              )}
-            </section>
+            <BadgeShelf badges={badges} />
 
             <section>
               <SectionTitle className="mb-4">Последние активности</SectionTitle>

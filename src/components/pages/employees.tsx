@@ -104,7 +104,7 @@ export default function EmployeesPage(props: { params?: Record<string, string> }
         </div>
 
         {usersQuery.isLoading ? (
-          <LoadingBlock />
+          <LoadingBlock layout="employees" />
         ) : users.length === 0 ? (
           <EmptyState
             icon={<Users className="h-5 w-5" />}

@@ -1,5 +1,7 @@
 'use client';
 
+import { RewardImage } from '@/components/shared/reward-image';
+
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
@@ -12,6 +14,7 @@ import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { LoadingBlock } from '@/components/shared/loading';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   CoinAmount,
@@ -21,25 +24,14 @@ import {
 import { PageContainer, PageDecor } from '@/components/shared/decor';
 
 function ProductImage({ src, alt }: { src: string; alt: string }) {
-  const [error, setError] = useState(false);
-
-  if (!src || error) {
-    return (
-      <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-white/10 to-transparent">
-        <Package2 className="h-10 w-10 text-muted-foreground/60" />
-      </div>
-    );
-  }
-
-  return (
-    <img
-      src={src}
-      alt={alt}
-      loading="lazy"
-      className="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
-      onError={() => setError(true)}
-    />
-  );
+  return <RewardImage
+    src={src}
+    alt={alt}
+    className="motion-safe:transition-[opacity,transform] motion-safe:duration-300 motion-safe:group-hover:scale-105"
+    fallback={<span className="flex size-full items-center justify-center bg-gradient-to-br from-white/10 to-transparent">
+      <Package2 className="size-10 text-muted-foreground/60" />
+    </span>}
+  />;
 }
 
 const CHIP_BASE =
@@ -167,6 +159,7 @@ export default function CatalogPage() {
           >
             Все
           </button>
+          {isLoading && [0, 1, 2].map(i => <Skeleton aria-hidden="true" key={i} className="h-9 w-20 rounded-full" />)}
           {categories.map((item) => (
             <button
               key={item}
@@ -179,6 +172,7 @@ export default function CatalogPage() {
             </button>
           ))}
           <span role="status" className="ml-auto whitespace-nowrap text-sm text-muted-foreground">
+            {isLoading && <Skeleton className="h-4 w-20" />}
             {data && `Найдено: ${products.length}`}
           </span>
         </div>
@@ -186,19 +180,7 @@ export default function CatalogPage() {
         {/* Products */}
         <div className="mt-6">
           {isLoading ? (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {Array.from({ length: 6 }).map((_, index) => (
-                <div key={index} className="panel overflow-hidden">
-                  <Skeleton className="aspect-[4/3] w-full rounded-none" />
-                  <div className="space-y-3 p-5">
-                    <Skeleton className="h-5 w-3/4" />
-                    <Skeleton className="h-4 w-full" />
-                    <Skeleton className="h-4 w-2/3" />
-                    <Skeleton className="h-9 w-full" />
-                  </div>
-                </div>
-              ))}
-            </div>
+            <LoadingBlock layout="catalog" />
           ) : isError ? (
             <div role="status">Не удалось загрузить каталог. <button className="underline" onClick={() => refetch()}>Повторить</button></div>
           ) : products.length === 0 ? (
